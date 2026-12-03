@@ -71,17 +71,19 @@ function plan(wb: XLSX.WorkBook, fileName = "CIERRE 14-11-2026.xlsx", decisions 
 }
 
 describe("planClosingImport", () => {
-  it("imports services, applies a fixed rate and flags the written one", () => {
-    const p = plan(
-      closing({
-        b3: NOV_14,
-        services: [
-          ["1.", 0.5, "ANA", "CORTE", 4000, 0.5, "TARJETA"],
-          ["2.", 0.0583333, "alberto", "BLOWER", 9000, 0.6, "SINPE"],
-          ["3.", null, "METERSA", "NAVAJAS", 1130, 1, "CREDITO"],
-        ],
-      })
-    );
+  it("imports services; a % written against a fixed rate blocks until confirmed", () => {
+    const wb = closing({
+      b3: NOV_14,
+      services: [
+        ["1.", 0.5, "ANA", "CORTE", 4000, 0.5, "TARJETA"],
+        ["2.", 0.0583333, "alberto", "BLOWER", 9000, 0.6, "SINPE"],
+        ["3.", null, "METERSA", "NAVAJAS", 1130, 1, "CREDITO"],
+      ],
+    });
+    const blocked = plan(wb);
+    expect(isPlanReady(blocked)).toBe(false);
+    expect(blocked.rateConflicts).toEqual([{ sourceRow: 6, barberId: "ana", written: 0.5, fixed: 0.6 }]);
+    const p = plan(wb, undefined, { confirmFixedRates: true });
     expect(isPlanReady(p)).toBe(true);
     expect(p.businessDate).toBe("2026-11-14");
     expect(p.activities).toHaveLength(2);
@@ -127,15 +129,19 @@ describe("planClosingImport", () => {
   });
 
   it("services on credit are deducted from the professional who received them", () => {
-    const p = plan(
-      closing({
-        services: [],
-        credit: [
-          ["ANA", "CORTE", "BETO", 4500],
-          ["BETO", "CORTE NIÑO", "LESLIE", 3500],
-        ],
-      })
-    );
+    const wb = closing({
+      services: [],
+      credit: [
+        ["ANA", "CORTE", "BETO", 4500],
+        ["BETO", "CORTE NIÑO", "LESLIE", 3500],
+      ],
+    });
+    // An unknown receiver is a question, never skipped silently (Genesis G, Nov 2026).
+    const asked = plan(wb);
+    expect(isPlanReady(asked)).toBe(false);
+    expect(asked.unknownNames).toEqual([{ key: "LESLIE", written: "LESLIE", where: "credit", rows: [31] }]);
+    const p = plan(wb, undefined, { names: { LESLIE: "ignore" } });
+    expect(isPlanReady(p)).toBe(true);
     expect(p.deductions).toEqual([
       { barberId: "beto", sourceRow: 30, amount: 4500, note: "CORTE · ANA", category: "service_received" },
     ]);
@@ -151,13 +157,60 @@ describe("planClosingImport", () => {
     expect(p.productCredits).toEqual([{ barberId: "ana", sourceRow: 40, description: "NAVAJAS", quantity: 2, amount: 1130 }]);
   });
 
-  it("warns when the date inside the file isn't the file name's date", () => {
-    const p = plan(closing({ b3: NOV_14 - 1, services: [] }), "CIERRE 14-11- 2026.xlsx");
+  it("blocks when the date inside the file isn't the file name's date, until one is chosen", () => {
+    // The real case: "CIERRE 21-10- 2026" holding 21 Nov was imported into October.
+    const wb = closing({ b3: NOV_14, services: [] });
+    const blocked = plan(wb, "CIERRE 14-10- 2026.xlsx");
+    expect(isPlanReady(blocked)).toBe(false);
+    expect(blocked.dateConflict).toEqual({ fileDate: "2026-10-14", internalDate: "2026-11-14" });
+    const p = plan(wb, "CIERRE 14-10- 2026.xlsx", { date: "2026-11-14" });
+    expect(isPlanReady(p)).toBe(true);
     expect(p.businessDate).toBe("2026-11-14");
-    expect(p.warnings).toContainEqual({
-      code: "internal_date_mismatch",
-      values: { fileDate: "2026-11-14", internalDate: "2026-11-13" },
+    expect(p.warnings).toContainEqual({ code: "internal_date_mismatch", values: { fileDate: "2026-10-14", internalDate: "2026-11-14" } });
+    // A date that is neither of the two doesn't resolve it.
+    expect(plan(wb, "CIERRE 14-10- 2026.xlsx", { date: "2026-12-01" }).dateConflict).not.toBeNull();
+  });
+
+  it("reads every row of a section down to its TOTAL, wherever it is (Joshua's extra row)", () => {
+    const wb = closing({
+      services: [],
+      products: [
+        ["A", 1, "Ana", "X", 100],
+        ["B", 1, "Ana", "X", 200],
+        ["C", 1, "Ana", "X", 300],
+        ["D", 1, "Ana", "X", 400],
+        ["E", 1, "Ana", "X", 500],
+        ["F", 1, "Ana", "X", 600],
+      ],
     });
+    const ws = wb.Sheets["CIERRE GENERAL"];
+    // A seventh row typed where TOTAL used to be, TOTAL pushed one row down.
+    XLSX.utils.sheet_add_aoa(ws, [["G", 1, "Ana", null, "X", 1130]], { origin: "G46" });
+    XLSX.utils.sheet_add_aoa(ws, [["TOTAL"]], { origin: "G47" });
+    const p = plan(wb);
+    expect(p.productCredits.map((c) => [c.sourceRow, c.amount])).toContainEqual([46, 1130]);
+    expect(p.productCredits).toHaveLength(7);
+  });
+
+  it("finds a section by its header when rows were inserted above it", () => {
+    const wb = XLSX.utils.book_new();
+    const gen = XLSX.utils.aoa_to_sheet([[]]);
+    const set = (addr: string, v: unknown) => XLSX.utils.sheet_add_aoa(gen, [[v]], { origin: addr });
+    set("G38", "SALIDAS ( SE INDICA POR QUE Y A QUIEN SE LE DIO)");
+    set("G40", "VALE BETO");
+    set("L40", 5000);
+    set("G41", "TOTAL");
+    set("G44", "VENTA PRODUCTO A CREDITO");
+    set("G46", "NAVAJAS");
+    set("H46", 1);
+    set("I46", "Ana");
+    set("L46", 1130);
+    set("G47", "TOTAL");
+    XLSX.utils.book_append_sheet(wb, gen, "CIERRE GENERAL");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["NOURA"], [], ["FECHA:", NOV_14], [], ["#"]]), "FACTURACION");
+    const p = plan(wb);
+    expect(p.deductions).toEqual([{ barberId: "beto", sourceRow: 40, amount: 5000, note: "VALE BETO", category: "vale" }]);
+    expect(p.productCredits).toEqual([{ barberId: "ana", sourceRow: 46, description: "NAVAJAS", quantity: 1, amount: 1130 }]);
   });
 
   it("reports a cash shortfall per shift and cashier", () => {

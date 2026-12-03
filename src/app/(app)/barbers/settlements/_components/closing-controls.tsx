@@ -7,8 +7,11 @@ import { Lock, LockOpen } from "lucide-react";
 import { closeFortnightAction, reopenFortnightAction } from "../actions";
 import { unwrap } from "@/lib/barbers/errors";
 
-/** Close (freeze) or reopen the fortnight. Rendered only for org admins. */
-export default function ClosingControls({ period, closed }: { period: string; closed: boolean }) {
+/**
+ * Close (freeze) or reopen the fortnight. Rendered only for admins. When a
+ * closing check fails, closing needs a documented exception (Brayan, Dec 2026).
+ */
+export default function ClosingControls({ period, closed, checksOk }: { period: string; closed: boolean; checksOk: boolean }) {
   const t = useTranslations("barbers.settlements");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -20,13 +23,16 @@ export default function ClosingControls({ period, closed }: { period: string; cl
     if (closed) {
       reason = window.prompt(t("reopenReasonPrompt"))?.trim() ?? "";
       if (!reason) return;
+    } else if (!checksOk) {
+      reason = window.prompt(t("exceptionReasonPrompt"))?.trim() ?? "";
+      if (!reason) return;
     } else if (!window.confirm(t("confirmClose"))) {
       return;
     }
     setError(null);
     startTransition(async () => {
       try {
-        await (closed ? unwrap(reopenFortnightAction(period, reason)) : unwrap(closeFortnightAction(period)));
+        await (closed ? unwrap(reopenFortnightAction(period, reason)) : unwrap(closeFortnightAction(period, reason || undefined)));
         router.refresh();
       } catch (e) {
         setError(e instanceof Error ? e.message : t("errorClosing"));
@@ -46,7 +52,7 @@ export default function ClosingControls({ period, closed }: { period: string; cl
         }
       >
         {closed ? <LockOpen size={14} /> : <Lock size={14} />}
-        {pending ? t("working") : t(closed ? "reopen" : "close")}
+        {pending ? t("working") : t(closed ? "reopen" : checksOk ? "close" : "closeWithException")}
       </button>
       {error && <p className="text-xs text-red-600">{error}</p>}
     </div>

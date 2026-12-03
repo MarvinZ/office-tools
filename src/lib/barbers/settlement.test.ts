@@ -325,3 +325,34 @@ describe("accountant reference, 1–15 Nov 2026", () => {
     expect(r.net).toBe(6500);
   });
 });
+
+describe("printed figures obey the invoice equation exactly (Brayan, Dec 2026)", () => {
+  it("invoice + outside invoice = billable net + IVA paid, and the transfer adds up, to the céntimo", () => {
+    // Deterministic pseudo-random cases, including Maicol-style 50 % IVA bases.
+    let seed = 42;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+    for (let i = 0; i < 500; i++) {
+      const lines = Array.from({ length: 1 + Math.floor(rnd() * 40) }, () => ({
+        date: `2026-11-${String(16 + Math.floor(rnd() * 15)).padStart(2, "0")}`,
+        priceCharged: Math.round(rnd() * 30000),
+        commissionRate: [0.5, 0.6, 0.65, 1][Math.floor(rnd() * 4)],
+        paymentMethodFeeRate: rnd() < 0.3 ? "0.065" : 0,
+      }));
+      const s = computeBarberSettlement(
+        {
+          profile: { appliesMaintenance: rnd() < 0.7, ivaBaseRate: rnd() < 0.2 ? 0.5 : 1, ivaInformative: rnd() < 0.3, fortnightlyAddition: rnd() < 0.1 ? 20000 : 0 },
+          lines,
+          vales: rnd() < 0.3 ? [Math.round(rnd() * 400000)] : [],
+          productCredit: rnd() < 0.3 ? [Math.round(rnd() * 20000) + 0.5] : [],
+          tips: rnd() < 0.2 ? [Math.round(rnd() * 5000)] : [],
+        },
+        { ivaRate: 0.13, maintenanceDailyFee: 1000, cardFeeOnGross: true }
+      );
+      const c = (n: number) => Math.round(n * 100);
+      expect(c(s.invoice) + c(s.nonInvoiced)).toBe(c(s.netBillable) + c(s.ivaPaid));
+      expect(c(s.transfer)).toBe(c(s.invoice) + c(s.nonInvoiced) + c(s.tips));
+      expect(s.netBillable).toBe(Math.max(0, s.net) === 0 ? 0 : s.netBillable);
+      expect(s.invoice).toBeGreaterThanOrEqual(0);
+    }
+  });
+});

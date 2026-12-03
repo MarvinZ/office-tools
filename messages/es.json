@@ -1027,7 +1027,7 @@
       "prepareMessage": "Preparar mensaje por WhatsApp",
       "messageNote": "El mensaje se abre en WhatsApp para revisarlo; nada se envía sin que usted lo envíe."
     },
-    "tabLog": "Registro",
+    "tabLog": "Vender",
     "tabBarbers": "Barberos",
     "tabLocations": "Sucursales",
     "tabServices": "Servicios",
@@ -1045,7 +1045,7 @@
       "inactive": "Inactivo"
     },
     "log": {
-      "title": "Registrar servicio",
+      "title": "Vender",
       "subtitle": "Registra un servicio al momento. El formulario se mantiene abierto para que puedas registrar el siguiente de inmediato.",
       "chooseLocationSubtitle": "Elegí en qué sucursal está este dispositivo. No te lo volveremos a preguntar en este dispositivo.",
       "changeLocation": "Cambiar sucursal",
@@ -1351,7 +1351,7 @@
       "colMaintenance": "Mantenimiento",
       "colProductCredit": "Productos",
       "colVales": "Vales",
-      "colNet": "Neto",
+      "colNet": "Neto calculado",
       "colIva": "IVA",
       "colInvoice": "Factura",
       "colTips": "Propinas",
@@ -1402,7 +1402,13 @@
       "carryUndo": "Deshacer",
       "reopenReasonPrompt": "¿Por qué reabre esta quincena? (obligatorio)",
       "colServicesReceived": "Servicios recibidos",
-      "colNonInvoiced": "Fuera de factura"
+      "colNonInvoiced": "Fuera de factura",
+      "colNetBillable": "Neto facturable",
+      "colPendingBalance": "Saldo pendiente",
+      "corrected": "Corregido (reabierta)",
+      "closedWithException": "Cerrada con una excepción documentada: {reason}",
+      "exceptionReasonPrompt": "Hay controles que no cuadran. Para cerrar igual, escriba el motivo (queda guardado y visible con el cierre):",
+      "closeWithException": "Cerrar con excepción"
     },
     "paymentDetails": {
       "idNumber": "Cédula",
@@ -1438,7 +1444,9 @@
         "transfer": "Total a transferir",
         "warrantyClawback": "Garantía: comisión rebajada",
         "servicesReceived": "Servicios recibidos de compañeros",
-        "nonInvoiced": "Pagado fuera de la factura"
+        "nonInvoiced": "Pagado fuera de la factura",
+        "netBillable": "Neto facturable",
+        "shortfall": "Saldo pendiente (no se factura)"
       },
       "mixedSheet": "Por porcentaje",
       "sendInvoiceTo": "Enviar la factura electrónica a:"
@@ -1570,7 +1578,8 @@
         "category": "Categoría",
         "description": "Descripción",
         "amount": "Monto",
-        "paidWith": "Pagado con"
+        "paidWith": "Pagado con",
+        "decision": "Decisión"
       },
       "actions": {
         "activity": {
@@ -1635,7 +1644,8 @@
           "opened": "Caja abierta · Corte {shift} del {date} · fondo {openingCash}",
           "closed": "Caja cerrada · Corte {shift} del {date} · esperado {expected}, contado {counted}, diferencia {difference}",
           "outflow": "Salida de efectivo {amount} · {concept}",
-          "outflowDeleted": "Salida de efectivo eliminada: {amount} · {concept}"
+          "outflowDeleted": "Salida de efectivo eliminada: {amount} · {concept}",
+          "shortfallDecision": "Decisión sobre faltante de {cashier}: {amount}"
         },
         "expense": {
           "created": "Gasto registrado {amount} · {description} · {date}",
@@ -1720,7 +1730,13 @@
       "planError": {
         "missing_sheet": "Falta la hoja {sheet}. Hojas en este archivo: {sheets}.",
         "no_date": "No hay fecha en el nombre del archivo ni en la hoja. Renombre el archivo como CIERRE DD-MM-AAAA.xlsx."
-      }
+      },
+      "dateConflict": "El nombre del archivo dice {fileDate}, pero la fecha dentro del cierre es {internalDate}. Escoja de qué día es; no se importa hasta decidirlo.",
+      "useDate": "Es del {date}",
+      "ratesTitle": "Porcentajes escritos distintos al % fijo de la persona",
+      "rateLine": "{name}: {count, plural, =1 {1 línea} other {# líneas}} al {written}; su % fijo es {fixed} (filas {rows})",
+      "confirmRates": "Aplicar el % fijo de cada persona a estas líneas",
+      "ratesHint": "Si el % fijo no es el correcto, corríjalo en la ficha de la persona antes de importar."
     },
     "rateChanges": {
       "scope": "Aplica a",
@@ -1817,7 +1833,7 @@
     },
     "cash": {
       "title": "Faltantes de caja",
-      "subtitle": "Diferencias por corte de caja, según los cierres diarios importados. Un faltante se le carga a la cajera del corte en el pago de la misma quincena.",
+      "subtitle": "Diferencias de efectivo por corte, de los cierres importados y de la caja. Un faltante nunca se rebaja solo: la administración decide en cada corte.",
       "prev": "Quincena anterior",
       "next": "Quincena siguiente",
       "daysImported": "{count, plural, =0 {ningún día importado} one {# día importado} other {# días importados}}",
@@ -1826,7 +1842,7 @@
       "cashier": "Cajera",
       "shortfall": "Faltante",
       "surplus": "Sobrante",
-      "applyNote": "Los faltantes se rebajan del pago de cada cajera en la quincena que termina el {date}.",
+      "applyNote": "Solo los faltantes marcados «Rebajar» se descuentan a la cajera, en el pago de la quincena que termina el {date}.",
       "date": "Fecha",
       "shift": "Corte",
       "shiftN": "Corte {n}",
@@ -1835,7 +1851,17 @@
       "difference": "Diferencia",
       "missing": "faltan {amount}",
       "extra": "sobran {amount}",
-      "shiftsClosed": "{count, plural, =0 {ningún corte en la app} one {# corte en la app} other {# cortes en la app}}"
+      "shiftsClosed": "{count, plural, =0 {ningún corte en la app} one {# corte en la app} other {# cortes en la app}}",
+      "charged": "A rebajar",
+      "pendingDecision": "Pendiente de decidir",
+      "notCharged": "No se rebaja",
+      "decision": "Decisión",
+      "decisions": {
+        "pending": "Pendiente",
+        "charge": "Rebajar a la cajera",
+        "no_charge": "No rebajar"
+      },
+      "decisionNotePrompt": "Escriba la observación de esta decisión (obligatoria):"
     },
     "errors": {
       "generic": "Algo salió mal. Intente de nuevo.",
@@ -1892,7 +1918,10 @@
       "commissionFromRegister": "Esta comisión se pagó desde la caja: para deshacerlo, elimine esa salida en la Caja mientras el corte esté abierto.",
       "chooseRegister": "Escoja la caja abierta de la que sale el efectivo.",
       "paymentsDontAddUp": "Los montos del pago dividido deben sumar el total del ticket.",
-      "clientNameRequired": "Escriba el nombre del cliente."
+      "clientNameRequired": "Escriba el nombre del cliente.",
+      "closingChecksFailed": "Hay controles que no cuadran. Corríjalos o cierre con una excepción documentada.",
+      "shortfallNoteRequired": "Escriba una observación para la decisión.",
+      "ownShortfall": "No puede decidir sobre el faltante de un corte que usted trabajó."
     },
     "tabGroupProducts": "Productos",
     "tabGroupReports": "Caja y reportes",
@@ -1993,7 +2022,7 @@
       "addOutflow": "Registrar salida",
       "errorOutflow": "Escriba el monto y el concepto.",
       "closeTitle": "Cerrar el Corte {n}",
-      "closeHint": "Cuente cada método de pago. Una diferencia a favor de la caja se le cobra a la cajera del corte.",
+      "closeHint": "Cuente cada método de pago. La diferencia del corte es la del efectivo; un faltante queda pendiente hasta que la administración decida si se rebaja.",
       "countHint": {
         "cash": "Lo que hay en la gaveta, incluido el fondo",
         "card": "Total del cierre del datáfono",
@@ -2008,7 +2037,7 @@
       "counted": "Contado",
       "difference": "Diferencia",
       "note": "Observaciones",
-      "confirmShortfall": "Faltan {amount}. Se le cobrarán a la cajera del corte. ¿Confirma el cierre?",
+      "confirmShortfall": "Faltan {amount} en efectivo. Quedará pendiente de que la administración decida si se rebaja. ¿Confirma el cierre?",
       "confirmClose": "¿Confirma el cierre del corte?",
       "confirm": "Confirmar cierre",
       "close": "Cerrar caja",
@@ -2035,7 +2064,8 @@
         "goTo": "Ir a caja"
       },
       "commissionOutflow": "Comisiones de productos",
-      "toExpenses": "→ Gastos"
+      "toExpenses": "→ Gastos",
+      "cashDifference": "Diferencia de efectivo"
     },
     "tabExpenses": "Gastos",
     "expenses": {
@@ -2179,6 +2209,46 @@
       "mustAddUp": "Los montos del pago dividido deben sumar el total del ticket.",
       "open": "Dividir el pago",
       "cancel": "No dividir"
+    },
+    "closingChecks": {
+      "titleOk": "Lista para cerrar: todos los controles cuadran.",
+      "titleClosedOk": "Se cerró con todos los controles en orden.",
+      "titleFailed": "{count, plural, =1 {1 control no cuadra} other {# controles no cuadran}}: no se puede cerrar sin una excepción documentada.",
+      "blockedNote": "Corrija lo indicado y vuelva a revisar. Si debe cerrarse igual, «Cerrar con excepción» pide el motivo, que queda guardado y visible con el cierre.",
+      "ok": "Correcto",
+      "failed": "No cuadra",
+      "more": "y {count} más",
+      "check": {
+        "invoiceEquation": "Por persona: factura + monto fuera de factura = neto facturable + IVA",
+        "totalsEquation": "La fila TOTAL cumple la misma igualdad y suma sus filas",
+        "noNegativePayments": "Ninguna factura ni transferencia negativa",
+        "everyDayClosed": "Cada día de operación tiene su cierre diario (importado o de caja)",
+        "registersClosed": "No quedan cortes de caja abiertos",
+        "importsComplete": "Cada cierre importado conserva todas sus líneas y cuadra con su hoja",
+        "noPendingMethod": "Ningún servicio con método de pago «Pendiente»",
+        "fixedRatesApplied": "Quien tiene % fijo lo tiene en todas sus líneas importadas",
+        "cardFeeRates": "Cada línea usa el % de datáfono vigente de su método de pago"
+      },
+      "item": {
+        "invoiceEquation": "{name}: diferencia {difference}",
+        "totalsEquation": "Diferencia en el total: {difference}",
+        "totalsSum": "{what}: total {total}, suma de filas {rows}",
+        "noNegativePayments": "{name}: factura {invoice}, transferencia {transfer}",
+        "registersClosed": "{date}: {count, plural, =1 {1 corte abierto} other {# cortes abiertos}}",
+        "importsComplete": "{date}: {linesNow} líneas hoy de {linesImported} importadas; {problems}",
+        "noPendingMethod": "{date} · {name} · {amount}",
+        "fixedRatesApplied": "{name}: {count, plural, =1 {1 línea} other {# líneas}} con otro % (fijo {fixed})",
+        "cardFeeRates": "{method}: {count, plural, =1 {1 línea} other {# líneas}} al {lineFee}; el vigente es {methodFee}"
+      },
+      "field": {
+        "netBillable": "Neto facturable",
+        "ivaPaid": "IVA",
+        "invoice": "Factura",
+        "nonInvoiced": "Fuera de factura",
+        "transfer": "Transferencia",
+        "shortfall": "Saldo pendiente",
+        "pendingBalance": "Saldo pendiente (netos negativos)"
+      }
     }
   },
   "webhooks": {

@@ -1,18 +1,24 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { requireTenant } from "@/services/tenants";
 import { getCashDifferences } from "@/services/barbers/cash-shortfalls";
+import { getMyBarbersRole } from "@/services/barbers/roles";
+import { can } from "@/lib/barbers/permissions";
+import ShortfallDecision from "./_components/shortfall-decision";
 import { fortnightKey, fortnightOf, parseFortnightKey, shiftFortnight } from "@/lib/barbers/settlement";
 import { fmtDay, todayBusinessDate } from "@/lib/barbers/dates";
 import { fmtColones } from "@/lib/barbers/currency";
 
 export const dynamic = "force-dynamic";
 
-/** Cashier shortfalls per fortnight, from the imported daily closings. */
+/**
+ * Cashier shortfalls per fortnight (imported closings and register shifts).
+ * Admins decide each shortfall: charge, don't charge, or leave pending.
+ */
 export default async function CashShortfallsPage({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
   const { period } = await searchParams;
-  const [tenant, t] = await Promise.all([requireTenant(), getTranslations("barbers.cash")]);
+  const [{ tenant, role }, t] = await Promise.all([getMyBarbersRole(), getTranslations("barbers.cash")]);
+  const canDecide = can(role, "settle");
   const fortnight = parseFortnightKey(period) ?? fortnightOf(todayBusinessDate());
   const report = await getCashDifferences(tenant.id, fortnight.from, fortnight.to);
   const nav =
@@ -51,6 +57,9 @@ export default async function CashShortfallsPage({ searchParams }: { searchParam
                 <tr className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900">
                   <th className={th}>{t("cashier")}</th>
                   <th className={`${th} text-right`}>{t("shortfall")}</th>
+                  <th className={`${th} text-right`}>{t("charged")}</th>
+                  <th className={`${th} text-right`}>{t("pendingDecision")}</th>
+                  <th className={`${th} text-right`}>{t("notCharged")}</th>
                   <th className={`${th} text-right`}>{t("surplus")}</th>
                 </tr>
               </thead>
@@ -58,9 +67,12 @@ export default async function CashShortfallsPage({ searchParams }: { searchParam
                 {report.byCashier.map((c) => (
                   <tr key={c.cashier} className="border-b border-zinc-100 last:border-0 dark:border-zinc-800">
                     <td className="px-4 py-2.5 font-medium text-black dark:text-white">{c.cashier}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">{c.shortfall ? fmtColones(c.shortfall) : "—"}</td>
                     <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-red-700 dark:text-red-400">
-                      {c.shortfall ? fmtColones(c.shortfall) : "—"}
+                      {c.charged ? fmtColones(c.charged) : "—"}
                     </td>
+                    <td className="px-4 py-2.5 text-right tabular-nums text-amber-700 dark:text-amber-400">{c.pending ? fmtColones(c.pending) : "—"}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums text-zinc-500">{c.notCharged ? fmtColones(c.notCharged) : "—"}</td>
                     <td className="px-4 py-2.5 text-right tabular-nums text-zinc-500">{c.surplus ? fmtColones(c.surplus) : "—"}</td>
                   </tr>
                 ))}
@@ -80,6 +92,7 @@ export default async function CashShortfallsPage({ searchParams }: { searchParam
                     <th className={`${th} text-right`}>{t("system")}</th>
                     <th className={`${th} text-right`}>{t("counted")}</th>
                     <th className={`${th} text-right`}>{t("difference")}</th>
+                    <th className={th}>{t("decision")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -104,6 +117,13 @@ export default async function CashShortfallsPage({ searchParams }: { searchParam
                         }`}
                       >
                         {r.difference > 0 ? t("missing", { amount: fmtColones(r.difference) }) : t("extra", { amount: fmtColones(-r.difference) })}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        {r.difference > 0 ? (
+                          <ShortfallDecision rowKey={r.key} decision={r.decision} note={r.note} canDecide={canDecide} />
+                        ) : (
+                          "—"
+                        )}
                       </td>
                     </tr>
                   ))}

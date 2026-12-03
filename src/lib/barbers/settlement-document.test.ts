@@ -5,7 +5,7 @@ import type { BarberSettlement } from "./settlement";
 
 const ZERO: BarberSettlement = {
   serviceCount: 0, daysWorked: 0, grossCharged: 0, serviceIncome: 0, addition: 0, cardFee: 0, maintenance: 0,
-  productCredit: 0, vales: 0, carryOver: 0, warrantyClawback: 0, servicesReceived: 0, totalExpenses: 0, net: 0, ivaBase: 0, iva: 0, ivaPaid: 0, ivaInformative: false,
+  productCredit: 0, vales: 0, carryOver: 0, warrantyClawback: 0, servicesReceived: 0, totalExpenses: 0, net: 0, netBillable: 0, ivaBase: 0, iva: 0, ivaPaid: 0, ivaInformative: false,
   invoice: 0, nonInvoiced: 0, tips: 0, transfer: 0, shortfall: 0, shortfallToSalary: false, byRate: [],
 };
 
@@ -38,6 +38,17 @@ describe("settlementDocLines", () => {
     expect(lines.at(-1)).toMatchObject({ key: "transfer", amount: 100, strong: true });
   });
 
+  it("a negative net shows billable net 0 and the pending balance apart (Brayan, Dec 2026)", () => {
+    const lines = settlementDocLines({ ...ZERO, net: -105900, netBillable: 0, shortfall: 105900 });
+    expect(lines.map((l) => [l.key, l.amount]).filter(([k]) => ["net", "netBillable", "shortfall", "invoice"].includes(String(k)))).toEqual([
+      ["net", -105900],
+      ["netBillable", 0],
+      ["shortfall", 105900],
+      ["invoice", 0],
+    ]);
+    expect(settlementDocLines({ ...ZERO, net: 100, netBillable: 100 }).some((l) => l.key === "shortfall")).toBe(false);
+  });
+
   it("marks informative IVA as not added", () => {
     expect(settlementDocLines({ ...ZERO, iva: 13, ivaInformative: true }).find((l) => l.key === "iva")?.sign).toBe("=");
     expect(settlementDocLines({ ...ZERO, iva: 13 }).find((l) => l.key === "iva")?.sign).toBe("+");
@@ -46,7 +57,8 @@ describe("settlementDocLines", () => {
 
 describe("buildSettlementWorkbook", () => {
   const totals = { serviceCount: 0, serviceIncome: 0, addition: 0, cardFee: 0, maintenance: 0, productCredit: 0,
-    vales: 0, carryOver: 0, warrantyClawback: 0, servicesReceived: 0, net: 0, nonInvoiced: 0, iva: 0, invoice: 0, tips: 0, transfer: 0 };
+    vales: 0, carryOver: 0, warrantyClawback: 0, servicesReceived: 0, net: 0, netBillable: 0, nonInvoiced: 0, iva: 0, invoice: 0, tips: 0,
+    transfer: 0, shortfall: 0 };
 
   it("has summary, transfers and one sheet per barber with safe unique names", () => {
     const wb = buildSettlementWorkbook(

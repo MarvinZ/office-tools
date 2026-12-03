@@ -105,6 +105,18 @@ export default function ImportClosingsClient({
     runPreview(files, next);
   }
 
+  function decideDate(fileName: string, date: string) {
+    const next = { ...decisions, dates: { ...decisions.dates, [fileName]: date } };
+    setDecisions(next);
+    runPreview(files, next);
+  }
+
+  function confirmRates(fileName: string, value: boolean) {
+    const next = { ...decisions, confirmFixedRates: { ...decisions.confirmFixedRates, [fileName]: value } };
+    setDecisions(next);
+    runPreview(files, next);
+  }
+
   function runImport() {
     setError(null);
     startTransition(async () => {
@@ -272,6 +284,9 @@ export default function ImportClosingsClient({
                 barbers={barbers}
                 outflowDecisions={decisions.outflows?.[p.fileName] ?? {}}
                 onOutflow={(row, v) => decideOutflow(p.fileName, row, v)}
+                chosenDate={decisions.dates?.[p.fileName] ?? null}
+                onDate={(d) => decideDate(p.fileName, d)}
+                onConfirmRates={(v) => confirmRates(p.fileName, v)}
                 selectCls={select}
               />
             ))}
@@ -288,6 +303,9 @@ function FileCard({
   barbers,
   outflowDecisions,
   onOutflow,
+  chosenDate,
+  onDate,
+  onConfirmRates,
   selectCls,
 }: {
   preview: ClosingPreview;
@@ -295,6 +313,9 @@ function FileCard({
   barbers: Choice[];
   outflowDecisions: Record<string, string>;
   onOutflow: (row: number, value: string) => void;
+  chosenDate: string | null;
+  onDate: (date: string) => void;
+  onConfirmRates: (value: boolean) => void;
   selectCls: string;
 }) {
   const t = useTranslations("barbers.imports");
@@ -321,6 +342,40 @@ function FileCard({
           {t(`planError.${e.code}`, e.values ?? {})}
         </p>
       ))}
+
+      {/* Blocking question: which day is this closing? (never guessed) */}
+      {(plan.dateConflict || chosenDate) && (
+        <DateChoice
+          conflict={plan.dateConflict ?? dateMismatch(plan.warnings)}
+          chosen={plan.dateConflict ? null : chosenDate}
+          onDate={onDate}
+        />
+      )}
+
+      {/* Blocking question: lines written at another % than the person's fixed rate. */}
+      {plan.rateConflicts.length > 0 && (
+        <div
+          className={`flex flex-col gap-2 rounded-lg border p-3 text-sm ${
+            plan.ratesConfirmed
+              ? "border-zinc-200 dark:border-zinc-800"
+              : "border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30"
+          }`}
+        >
+          <p className="font-medium text-black dark:text-white">{t("ratesTitle")}</p>
+          <ul className="flex flex-col gap-0.5 text-xs text-zinc-600 dark:text-zinc-300">
+            {groupRateConflicts(plan.rateConflicts).map((g) => (
+              <li key={`${g.barberId}|${g.written}`}>
+                {t("rateLine", { name: nameOf.get(g.barberId) ?? g.barberId, count: g.rows.length, written: pct(g.written), fixed: pct(g.fixed), rows: g.rows.join(", ") })}
+              </li>
+            ))}
+          </ul>
+          <label className="flex items-center gap-2 text-xs">
+            <input type="checkbox" checked={plan.ratesConfirmed} onChange={(e) => onConfirmRates(e.target.checked)} />
+            {t("confirmRates")}
+          </label>
+          <p className="text-xs text-zinc-500">{t("ratesHint")}</p>
+        </div>
+      )}
 
       <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-zinc-600 dark:text-zinc-300">
         <div><dt className="inline text-zinc-400">{t("billed")}: </dt><dd className="inline tabular-nums">{fmtColones(plan.totals.billed)}</dd></div>
@@ -402,6 +457,56 @@ function FileCard({
       )}
     </section>
   );
+}
+
+/** The file/internal dates of a mismatch already decided (kept as a warning). */
+function dateMismatch(warnings: ImportWarning[]): { fileDate: string; internalDate: string } | null {
+  const w = warnings.find((x) => x.code === "internal_date_mismatch");
+  return w?.values ? { fileDate: String(w.values.fileDate), internalDate: String(w.values.internalDate) } : null;
+}
+
+function DateChoice({
+  conflict,
+  chosen,
+  onDate,
+}: {
+  conflict: { fileDate: string; internalDate: string } | null;
+  chosen: string | null;
+  onDate: (date: string) => void;
+}) {
+  const t = useTranslations("barbers.imports");
+  if (!conflict) return null;
+  return (
+    <div
+      className={`flex flex-col gap-2 rounded-lg border p-3 text-sm ${
+        chosen ? "border-zinc-200 dark:border-zinc-800" : "border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30"
+      }`}
+    >
+      <p className="text-black dark:text-white">
+        {t("dateConflict", { fileDate: fmtDay(conflict.fileDate), internalDate: fmtDay(conflict.internalDate) })}
+      </p>
+      <div className="flex flex-wrap gap-4 text-xs">
+        {[conflict.fileDate, conflict.internalDate].map((d) => (
+          <label key={d} className="flex items-center gap-1.5">
+            <input type="radio" checked={chosen === d} onChange={() => onDate(d)} />
+            {t("useDate", { date: fmtDay(d) })}
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Rate conflicts per person and written %, with their rows. */
+function groupRateConflicts(conflicts: ClosingPreview["plan"]["rateConflicts"]) {
+  const map = new Map<string, { barberId: string; written: number; fixed: number; rows: number[] }>();
+  for (const c of conflicts) {
+    const key = `${c.barberId}|${c.written}`;
+    const g = map.get(key) ?? { barberId: c.barberId, written: c.written, fixed: c.fixed, rows: [] };
+    g.rows.push(c.sourceRow);
+    map.set(key, g);
+  }
+  return [...map.values()];
 }
 
 type GroupedWarning = {
