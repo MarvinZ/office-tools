@@ -217,3 +217,84 @@ export function buildSettlementWorkbook(
 
   return wb;
 }
+
+// ── Individual receipt (NOURA reconciliation §10, Dec 2026) ─────────────────
+
+export type ReceiptItemLike = { date: string; description: string; amount: number };
+
+export type ReceiptLike = BarberSettlement & {
+  barberName: string;
+  idNumber: string | null;
+  iban: string | null;
+  bankName: string | null;
+  specialty: string | null;
+  number: string | null;
+  cardRate: number | null;
+  servicesReceivedItems: ReceiptItemLike[];
+  productCreditItems: ReceiptItemLike[];
+  valeItems: ReceiptItemLike[];
+};
+
+export type ReceiptLabels = {
+  business: string;
+  heading: string;
+  period: string; // already formatted
+  status: string; // already translated
+  draft: string; // shown instead of a number while preliminary
+  field: (key: "number" | "status" | "period" | "name" | "idNumber" | "specialty" | "bank" | "iban" | "ivaTreatment" | "services" | "days") => string;
+  ivaTreatment: string; // already translated for this person
+  line: (key: SettlementDocLineKey) => string;
+  card: { title: string; base: string; rate: string; amount: string };
+  sections: { servicesReceived: string; productCredit: string; vales: string; total: string };
+  fmtDay: (date: string) => string;
+  footer: string[];
+};
+
+/**
+ * One professional's receipt as a single sheet: header, person, production,
+ * the settlement lines, the card fee as base × rate, and each deduction's
+ * origin line by line (services on credit are never folded into "others").
+ */
+export function buildReceiptWorkbook(r: ReceiptLike, labels: ReceiptLabels): XLSX.WorkBook {
+  const aoa: (string | number)[][] = [
+    [labels.business],
+    [labels.heading],
+    [labels.field("number"), r.number ?? labels.draft],
+    [labels.field("status"), labels.status],
+    [labels.field("period"), labels.period],
+    [],
+    [labels.field("name"), r.barberName],
+    [labels.field("idNumber"), r.idNumber ?? ""],
+    [labels.field("specialty"), r.specialty ?? ""],
+    [labels.field("bank"), r.bankName ?? ""],
+    [labels.field("iban"), r.iban ?? ""],
+    [labels.field("ivaTreatment"), labels.ivaTreatment],
+    [labels.field("services"), r.serviceCount],
+    [labels.field("days"), r.daysWorked],
+    [],
+    ...settlementDocLines(r, "receipt").map((l) => [`${l.sign} ${labels.line(l.key)}`, l.amount]),
+    [],
+    [labels.card.title],
+    [labels.card.base, r.cardBase],
+    [labels.card.rate, r.cardRate != null ? `${Math.round(r.cardRate * 100000) / 1000}%` : "—"],
+    [labels.card.amount, r.cardFee],
+  ];
+  const section = (title: string, items: ReceiptItemLike[]) => {
+    if (items.length === 0) return;
+    aoa.push([], [title]);
+    for (const i of items) aoa.push([labels.fmtDay(i.date), i.description, i.amount]);
+    aoa.push([labels.sections.total, "", items.reduce((n, i) => n + i.amount, 0)]);
+  };
+  section(labels.sections.servicesReceived, r.servicesReceivedItems);
+  section(labels.sections.productCredit, r.productCreditItems);
+  section(labels.sections.vales, r.valeItems);
+  if (labels.footer.length) aoa.push([], ...labels.footer.map((f) => [f]));
+
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  // Money from the first settlement line on (the counts above stay plain numbers).
+  formatMoneyCells(ws, 15, aoa.length - 1, [1, 2]);
+  ws["!cols"] = [{ wch: 34 }, { wch: 34 }, { wch: 14 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, sheetName(r.barberName, new Set()));
+  return wb;
+}

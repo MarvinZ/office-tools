@@ -1,7 +1,8 @@
 import { and, eq, inArray } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { db } from "@/db";
-import { barberActivities, barberTicketPayments, paymentMethods, productCustomerSales } from "@/db/schema";
+import { barberActivities, barbers, barberTicketPayments, barberVouchers, paymentMethods, productCustomerSales, services } from "@/db/schema";
+import { methodKind } from "@/lib/barbers/cash-register";
 import { prepareActivityBatch } from "./activities";
 import { prepareCustomerSale } from "./product-commissions";
 import { resolveTicketClient } from "./clients";
@@ -30,6 +31,13 @@ export type TicketInput = {
   /** Split payment: several methods adding up to the total. Omitted = all with paymentMethodId. */
   payments?: { paymentMethodId: string; amount: number }[];
   clientId?: string | null; // a client record (barber_clients)
+  /**
+   * Service on credit to a colleague (NOURA, Dec 2026): who received it.
+   * The performer is paid as usual; the receiver gets the full price as a
+   * deduction (barber_vouchers, category service_received, linked to each
+   * line). No money comes in: it's charged to a credit payment method.
+   */
+  creditTo?: string | null;
   customerName?: string;
   performedAt?: string; // ISO datetime; defaults to now
   services: { serviceId: string; priceCharged: number }[];
@@ -39,6 +47,20 @@ export type TicketInput = {
 export async function logTicket(tenantId: string, userId: string, input: TicketInput) {
   if (input.services.length === 0 && input.products.length === 0) throw new BarbersError("emptyBatch");
   const ticketId = crypto.randomUUID();
+  let creditReceiver: { id: string; performerName: string } | null = null;
+  if (input.creditTo) {
+    if (input.products.length > 0 || input.payments?.length) throw new BarbersError("creditOnlyServices");
+    if (input.creditTo === input.barberId) throw new BarbersError("creditToSelf");
+    const people = await db
+      .select({ id: barbers.id, firstName: barbers.firstName, lastName: barbers.lastName })
+      .from(barbers)
+      .where(and(eq(barbers.tenantId, tenantId), inArray(barbers.id, [input.creditTo, input.barberId])));
+    const receiver = people.find((p) => p.id === input.creditTo);
+    const performer = people.find((p) => p.id === input.barberId);
+    if (!receiver || !performer) throw new BarbersError("notFound");
+    creditReceiver = { id: receiver.id, performerName: `${performer.firstName} ${performer.lastName}`.trim() };
+    input = { ...input, paymentMethodId: await creditMethodId(tenantId, userId) };
+  }
   const performedAt = input.performedAt ?? new Date().toISOString();
   const saleDate = businessDateOf(new Date(performedAt));
   const client = await resolveTicketClient(tenantId, input.clientId);
@@ -110,13 +132,51 @@ export async function logTicket(tenantId: string, userId: string, input: TicketI
     createdBy: userId,
   }));
 
+  // The receiver's deductions, one per service line, linked to it.
+  const creditValues = [];
+  if (creditReceiver) {
+    const serviceNames = new Map(
+      (
+        await db
+          .select({ id: services.id, name: services.name })
+          .from(services)
+          .where(and(eq(services.tenantId, tenantId), inArray(services.id, activityValues.map((a) => a.serviceId!).filter(Boolean))))
+      ).map((s) => [s.id, s.name])
+    );
+    for (const a of activityValues) {
+      creditValues.push({
+        id: crypto.randomUUID(),
+        tenantId,
+        barberId: creditReceiver.id,
+        amount: a.priceCharged as string,
+        issuedDate: saleDate,
+        note: `${serviceNames.get(a.serviceId!) ?? ""} · ${creditReceiver.performerName}`,
+        category: "service_received",
+        activityId: a.id as string,
+        ticketId,
+        createdBy: userId,
+      });
+    }
+  }
+
   const statements = [
     ...(activityValues.length ? [db.insert(barberActivities).values(activityValues).returning()] : []),
     ...(saleValues.length ? [db.insert(productCustomerSales).values(saleValues).returning()] : []),
     db.insert(barberTicketPayments).values(paymentValues),
+    ...(creditValues.length ? [db.insert(barberVouchers).values(creditValues)] : []),
   ];
   const results = (await db.batch(statements as unknown as Parameters<typeof db.batch>[0])) as unknown as unknown[][];
   const activities = (activityValues.length ? results[0] : []) as (typeof barberActivities.$inferSelect)[];
   const sales = (saleValues.length ? results[activityValues.length ? 1 : 0] : []) as (typeof productCustomerSales.$inferSelect)[];
   return { ticketId, activities, sales, split: split.payments.length > 1 };
+}
+
+/** The tenant's credit payment method ("Crédito…"), created on first use. */
+async function creditMethodId(tenantId: string, userId: string): Promise<string> {
+  const methods = await db.select({ id: paymentMethods.id, name: paymentMethods.name, status: paymentMethods.status }).from(paymentMethods).where(eq(paymentMethods.tenantId, tenantId));
+  const existing = methods.find((m) => m.status === "active" && methodKind(m.name) === "credit");
+  if (existing) return existing.id;
+  const id = crypto.randomUUID();
+  await db.insert(paymentMethods).values({ id, tenantId, name: "Crédito a colaborador", feeRate: "0", createdBy: userId });
+  return id;
 }

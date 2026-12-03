@@ -47,7 +47,7 @@ async function auditedBarberUpdate(
 export async function updateBarberAction(id: string, data: Partial<BarberInput>) {
   return barbersAction(async () => {
     await requireBarbersAccess(["configure"]);
-    await auditedBarberUpdate(id, "barber.updated", ["firstName", "lastName", "phone", "email", "status"], (tenantId) =>
+    await auditedBarberUpdate(id, "barber.updated", ["firstName", "lastName", "phone", "email", "status", "kind", "specialty"], (tenantId) =>
       updateBarber(tenantId, id, data)
     );
     revalidatePath("/barbers/barbers");
@@ -140,7 +140,7 @@ export async function updateBarberSettlementProfileAction(id: string, data: Barb
 export async function updateBarberPaymentDetailsAction(id: string, data: BarberPaymentDetailsInput) {
   return barbersAction(async () => {
     await requireBarbersAccess(["configure"]);
-    await auditedBarberUpdate(id, "barber.paymentDetails", ["idNumber", "iban", "aliases"], (tenantId) =>
+    await auditedBarberUpdate(id, "barber.paymentDetails", ["idNumber", "iban", "bankName", "aliases"], (tenantId) =>
       updateBarberPaymentDetails(tenantId, id, data)
     );
     revalidatePath(`/barbers/barbers/${id}`);

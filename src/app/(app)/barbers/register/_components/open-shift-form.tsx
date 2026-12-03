@@ -3,15 +3,31 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { fmtColones } from "@/lib/barbers/currency";
+import { fmtDay } from "@/lib/barbers/dates";
 import { unwrap } from "@/lib/barbers/errors";
 import { openShiftAction } from "../actions";
 
-/** Open the register: the cash float counted into the drawer. */
-export default function OpenShiftForm({ locationId, nextShift }: { locationId: string; nextShift: number }) {
+export type PendingHandover = { businessDate: string; shiftNumber: number; cashierName: string; amount: number };
+
+/**
+ * Open the register: the cash float counted into the drawer. When the previous
+ * shift handed its cash to this one, the amount it declared is shown and
+ * prefilled; any difference with what's counted is recorded on the shift.
+ */
+export default function OpenShiftForm({
+  locationId,
+  nextShift,
+  received,
+}: {
+  locationId: string;
+  nextShift: number;
+  received?: PendingHandover | null;
+}) {
   const t = useTranslations("barbers.register");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState(received ? String(received.amount) : "");
   const [error, setError] = useState<string | null>(null);
 
   function submit(e: React.FormEvent) {
@@ -33,7 +49,18 @@ export default function OpenShiftForm({ locationId, nextShift }: { locationId: s
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+    <form onSubmit={submit} className="flex flex-col gap-3">
+      {received && (
+        <p className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+          {t("receivedFrom", { n: received.shiftNumber, date: fmtDay(received.businessDate), name: received.cashierName, amount: fmtColones(received.amount) })}
+          {amount.trim() !== "" && Number.isFinite(Number(amount)) && Number(amount) !== received.amount && (
+            <span className="mt-1 block font-medium text-amber-700 dark:text-amber-400">
+              {t("receivedDifference", { amount: fmtColones(received.amount - Number(amount)) })}
+            </span>
+          )}
+        </p>
+      )}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
       <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-400">
         {t("openingCash")}
         <input
@@ -54,6 +81,7 @@ export default function OpenShiftForm({ locationId, nextShift }: { locationId: s
       >
         {t("open", { n: nextShift })}
       </button>
+      </div>
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
     </form>
   );

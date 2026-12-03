@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { canUseLocation, requireBarbersPage } from "@/services/barbers/roles";
-import { getShiftView } from "@/services/barbers/cash-register";
+import { getShiftView, listShiftSummaries } from "@/services/barbers/cash-register";
 import { userNames } from "@/services/barbers/audit";
 import { PAGE_AREAS } from "@/lib/barbers/permissions";
 import { fmtDay } from "@/lib/barbers/dates";
@@ -20,7 +20,12 @@ export default async function ShiftPage({ params }: { params: Promise<{ id: stri
   const [view, t, locale] = await Promise.all([getShiftView(me.tenant.id, id), getTranslations("barbers.register"), getLocale()]);
   if (!view || !canUseLocation(me, view.shift.locationId)) notFound();
   const { shift, closing } = view;
-  const closedByName = shift.closedBy ? (await userNames([shift.closedBy])).get(shift.closedBy) ?? null : null;
+  const [closedByName, summary] = await Promise.all([
+    shift.closedBy ? userNames([shift.closedBy]).then((m) => m.get(shift.closedBy!) ?? null) : null,
+    listShiftSummaries(me.tenant.id, { from: shift.businessDate, to: shift.businessDate, locationIds: [shift.locationId] }).then(
+      (list) => list.find((s) => s.id === shift.id) ?? null
+    ),
+  ]);
   const th = "px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500";
   const diff = (d: number | null) =>
     d == null ? "—" : d > 0 ? t("missing", { amount: fmtColones(d) }) : d < 0 ? t("extra", { amount: fmtColones(-d) }) : t("balanced");
@@ -102,6 +107,31 @@ export default async function ShiftPage({ params }: { params: Promise<{ id: stri
           </ul>
         )}
       </section>
+
+      {summary && (
+        <section className="grid gap-x-6 gap-y-1 text-sm text-zinc-700 dark:text-zinc-300 sm:grid-cols-2">
+          <div className="flex justify-between gap-2"><span>{t("productsSold")}</span><span className="tabular-nums">{fmtColones(summary.productsSold)}</span></div>
+          <div className="flex justify-between gap-2">
+            <span>{t("voidedSales")}</span>
+            <span className="tabular-nums">{summary.voidedCount > 0 ? `${summary.voidedCount} · ${fmtColones(summary.voidedAmount)}` : "—"}</span>
+          </div>
+          {summary.receivedExpected != null && (
+            <div className="flex justify-between gap-2">
+              <span>{t("receivedDeclared")}</span>
+              <span className="tabular-nums">
+                {fmtColones(summary.receivedExpected)}
+                {summary.handoverDifference ? ` (${diff(summary.handoverDifference)})` : ""}
+              </span>
+            </div>
+          )}
+          {summary.handedOver != null && (
+            <div className="flex justify-between gap-2">
+              <span>{t("handedOver")}</span>
+              <span className="tabular-nums">{fmtColones(summary.handedOver)} · {t(`handedToOption.${summary.handedTo ?? "next_shift"}`)}</span>
+            </div>
+          )}
+        </section>
+      )}
 
       {shift.note && <p className="text-sm text-zinc-600 dark:text-zinc-300">{t("note")}: {shift.note}</p>}
 

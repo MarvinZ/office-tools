@@ -16,7 +16,7 @@ export default function BarberPaymentEditor({
   initial,
 }: {
   barberId: string;
-  initial: { idNumber: string | null; iban: string | null; aliases: string[] };
+  initial: { idNumber: string | null; iban: string | null; bankName: string | null; aliases: string[] };
 }) {
   const t = useTranslations("barbers");
   const tc = useTranslations("common");
@@ -27,6 +27,7 @@ export default function BarberPaymentEditor({
 
   const [idNumber, setIdNumber] = useState(initial.idNumber ?? "");
   const [iban, setIban] = useState(initial.iban ?? "");
+  const [bankName, setBankName] = useState(initial.bankName ?? "");
   const [aliases, setAliases] = useState(initial.aliases.join(", "));
 
   function change(setter: (v: string) => void) {
@@ -43,6 +44,7 @@ export default function BarberPaymentEditor({
         await unwrap(updateBarberPaymentDetailsAction(barberId, {
           idNumber,
           iban,
+          bankName,
           aliases: aliases.split(","),
         }));
         setDirty(false);
@@ -73,6 +75,10 @@ export default function BarberPaymentEditor({
             className={`${inputCls} font-mono`}
             autoComplete="off"
           />
+        </label>
+        <label className={labelCls}>
+          {t("paymentDetails.bankName")}
+          <input value={bankName} onChange={change(setBankName)} placeholder="BAC, BCR, BN…" className={inputCls} autoComplete="off" />
         </label>
       </div>
       <label className={labelCls}>

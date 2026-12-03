@@ -62,6 +62,11 @@ export type BarbersErrorCode =
   | "closingChecksFailed"
   | "shortfallNoteRequired"
   | "ownShortfall"
+  | "creditOnlyServices"
+  | "creditToSelf"
+  | "valeFromService"
+  | "closeBeforeApprove"
+  | "receiptsNotApproved"
   | "ownRole"
   | "notInOrganization";
 

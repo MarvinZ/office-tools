@@ -1101,7 +1101,12 @@
       "totalToCharge": "Total a cobrar",
       "productCommission": "Comisión de productos",
       "submitTicketButton": "{count, plural, =0 {Registrar} one {Registrar # línea} other {Registrar # líneas}}",
-      "ticketSaved": "Registrado: {services, plural, one {# servicio} other {# servicios}} y {products, plural, one {# producto} other {# productos}}."
+      "ticketSaved": "Registrado: {services, plural, one {# servicio} other {# servicios}} y {products, plural, one {# producto} other {# productos}}.",
+      "creditToColleague": "Servicio a crédito para un colaborador",
+      "notOnCredit": "No, lo paga el cliente",
+      "creditFor": "A crédito de {name}",
+      "creditToColleagueMethod": "Se rebaja de la liquidación de quien lo recibe (no entra a caja).",
+      "creditOnlyServices": "Un servicio a crédito para un colaborador no puede llevar productos: regístrelos aparte."
     },
     "barbersPage": {
       "title": "Barberos",
@@ -1126,7 +1131,13 @@
       "fieldNotes": "Notas",
       "fieldLocations": "Asignar a sucursales",
       "noLocations": "Todavía no hay sucursales activas. Agrega una primero desde la pestaña Sucursales.",
-      "createBarber": "Crear barbero"
+      "createBarber": "Crear barbero",
+      "fieldKind": "Tipo",
+      "kindProfessional": "Profesional (se liquida)",
+      "kindStaff": "Personal (cajera, administración)",
+      "kindHint": "El personal no tiene liquidación: sus vales y créditos van a «Deducciones del personal».",
+      "fieldSpecialty": "Especialidad",
+      "specialtyPlaceholder": "Barbero, estilista, manicurista…"
     },
     "barberDetail": {
       "sectionNotes": "Notas",
@@ -1408,14 +1419,23 @@
       "corrected": "Corregido (reabierta)",
       "closedWithException": "Cerrada con una excepción documentada: {reason}",
       "exceptionReasonPrompt": "Hay controles que no cuadran. Para cerrar igual, escriba el motivo (queda guardado y visible con el cierre):",
-      "closeWithException": "Cerrar con excepción"
+      "closeWithException": "Cerrar con excepción",
+      "approved": "Aprobada",
+      "approve": "Aprobar",
+      "confirmApprove": "¿Aprobar esta quincena? Los comprobantes quedan definitivos y se pueden enviar.",
+      "sendReceipts": "Enviar comprobantes",
+      "confirmSendReceipts": "¿Enviar a cada profesional su comprobante por correo?",
+      "receiptsSent": "Enviados: {sent}. Fallidos: {failed}. Sin correo: {noEmail}.",
+      "receiptsZip": "Comprobantes (ZIP)",
+      "receiptOne": "Comprobante Excel de {name}"
     },
     "paymentDetails": {
       "idNumber": "Cédula",
       "iban": "IBAN",
       "aliases": "Alias del nombre",
       "aliasesHint": "Otras formas en que se escribe el nombre en el archivo de cierre diario, separadas por comas.",
-      "errorSaveFailed": "No se pudieron guardar los datos de pago."
+      "errorSaveFailed": "No se pudieron guardar los datos de pago.",
+      "bankName": "Banco"
     },
     "settlementDoc": {
       "heading": "Liquidación individual",
@@ -1579,7 +1599,11 @@
         "description": "Descripción",
         "amount": "Monto",
         "paidWith": "Pagado con",
-        "decision": "Decisión"
+        "decision": "Decisión",
+        "kind": "Tipo",
+        "specialty": "Especialidad",
+        "bankName": "Banco",
+        "applied": "Aplicado"
       },
       "actions": {
         "activity": {
@@ -1616,7 +1640,8 @@
         },
         "fortnight": {
           "closed": "Quincena {period} cerrada (v{version}) · transferencias {totalTransfer}",
-          "reopened": "Quincena {period} reabierta"
+          "reopened": "Quincena {period} reabierta",
+          "approved": "Quincena {period} aprobada (v{version})"
         },
         "carryOver": {
           "created": "Se trasladaron {amount} de {period} a la siguiente quincena",
@@ -1652,6 +1677,12 @@
           "updated": "Gasto modificado {amount} · {description}",
           "deleted": "Gasto eliminado {amount} · {description} · {date}",
           "reviewed": "Gasto revisado {amount} · {description}"
+        },
+        "receipts": {
+          "sent": "Comprobantes de {period} enviados: {sent} enviados, {failed} fallidos, {noEmail} sin correo"
+        },
+        "staff": {
+          "deductionsApplied": "Deducciones del personal de {period}: {amount}"
         }
       }
     },
@@ -1921,7 +1952,12 @@
       "clientNameRequired": "Escriba el nombre del cliente.",
       "closingChecksFailed": "Hay controles que no cuadran. Corríjalos o cierre con una excepción documentada.",
       "shortfallNoteRequired": "Escriba una observación para la decisión.",
-      "ownShortfall": "No puede decidir sobre el faltante de un corte que usted trabajó."
+      "ownShortfall": "No puede decidir sobre el faltante de un corte que usted trabajó.",
+      "creditOnlyServices": "Un servicio a crédito para un colaborador no puede llevar productos ni pago dividido.",
+      "creditToSelf": "Un profesional no puede recibir a crédito su propio servicio.",
+      "valeFromService": "Este vale viene de un servicio a crédito: anule el servicio en lugar de borrar el vale.",
+      "closeBeforeApprove": "Primero cierre la quincena; luego se puede aprobar.",
+      "receiptsNotApproved": "Los comprobantes solo se envían con la quincena cerrada y aprobada."
     },
     "tabGroupProducts": "Productos",
     "tabGroupReports": "Caja y reportes",
@@ -2065,7 +2101,22 @@
       },
       "commissionOutflow": "Comisiones de productos",
       "toExpenses": "→ Gastos",
-      "cashDifference": "Diferencia de efectivo"
+      "cashDifference": "Diferencia de efectivo",
+      "handedOver": "Efectivo entregado",
+      "handedOverHint": "Vacío = todo el efectivo contado.",
+      "handedTo": "Se entrega a",
+      "handedToOption": {
+        "next_shift": "Al siguiente corte",
+        "admin": "A la administración",
+        "deposit": "Depósito al banco"
+      },
+      "receivedFrom": "El Corte {n} del {date} ({name}) dejó {amount} para este corte.",
+      "receivedDifference": "Diferencia con lo recibido: {amount}",
+      "receivedDeclared": "Recibido del corte anterior",
+      "productsSold": "Productos vendidos",
+      "voidedSales": "Facturas anuladas",
+      "dayReport": "Cierre del día",
+      "closingsReport": "Reporte de cierres"
     },
     "tabExpenses": "Gastos",
     "expenses": {
@@ -2248,6 +2299,166 @@
         "transfer": "Transferencia",
         "shortfall": "Saldo pendiente",
         "pendingBalance": "Saldo pendiente (netos negativos)"
+      }
+    },
+    "tabStaff": "Deducciones del personal",
+    "tabClosingsReport": "Reporte de cierres",
+    "receipt": {
+      "heading": "Comprobante individual de liquidación",
+      "draft": "Borrador (sin número)",
+      "status": {
+        "preliminary": "Preliminar",
+        "corrected": "Corregido",
+        "closed": "Cerrado",
+        "approved": "Aprobado",
+        "superseded": "Reemplazado"
+      },
+      "field": {
+        "number": "Número",
+        "status": "Estado",
+        "period": "Período",
+        "name": "Nombre",
+        "idNumber": "Cédula",
+        "specialty": "Especialidad",
+        "bank": "Banco",
+        "iban": "Cuenta IBAN",
+        "ivaTreatment": "Tratamiento de IVA",
+        "services": "Servicios",
+        "days": "Días trabajados"
+      },
+      "card": {
+        "title": "Comisión de datáfono",
+        "base": "Base con tarjeta",
+        "rate": "Porcentaje",
+        "amount": "Monto"
+      },
+      "sections": {
+        "servicesReceived": "Servicios recibidos de colaboradores",
+        "productCredit": "Productos a crédito",
+        "vales": "Vales",
+        "total": "Total"
+      },
+      "iva": {
+        "paid": "Paga IVA (se factura)",
+        "informative": "IVA informativo (no se factura)",
+        "special": "Especial: parte facturada con IVA y parte fuera de factura"
+      },
+      "notApprovedWarning": "Esta quincena está cerrada pero aún no aprobada: los comprobantes son definitivos solo después de aprobarla.",
+      "email": {
+        "subject": "{business} · comprobante de liquidación {period}",
+        "greeting": "Hola {name}:",
+        "body": "Adjuntamos su comprobante de liquidación de {period} (n.º {number}).",
+        "transfer": "Total a transferir: {amount}",
+        "invoiceTo": "Envíe la factura electrónica a {email}."
+      }
+    },
+    "staff": {
+      "title": "Deducciones del personal",
+      "subtitle": "Cajeras y personal administrativo: vales, productos y servicios a crédito y faltantes que se decidió rebajar. Sin comisión ni IVA; se aplican a su pago fuera del sistema.",
+      "prev": "Quincena anterior",
+      "next": "Quincena siguiente",
+      "empty": "Nadie del personal tiene deducciones en esta quincena.",
+      "appliedOn": "Aplicado {when} · {amount}",
+      "pending": "Pendiente de aplicar",
+      "date": "Fecha",
+      "concept": "Concepto",
+      "detail": "Detalle",
+      "amount": "Monto",
+      "kinds": {
+        "vale": "Vale",
+        "serviceReceived": "Servicio recibido",
+        "productCredit": "Producto a crédito",
+        "shortfall": "Faltante de caja"
+      },
+      "footnote": "Para que alguien aparezca aquí, márquelo como «Personal» en su ficha (Colaboradores). El personal no aparece en las liquidaciones de profesionales.",
+      "applyNotePrompt": "Nota (opcional), por ejemplo en qué planilla se rebajó:",
+      "undoConfirm": "¿Marcar estas deducciones como pendientes otra vez?",
+      "undo": "Deshacer",
+      "markApplied": "Marcar como aplicadas"
+    },
+    "shiftReport": {
+      "reportTitle": "Reporte consolidado de cierres",
+      "dayTitle": "Cierre consolidado del {date}",
+      "backToRegister": "← Caja",
+      "date": "Fecha",
+      "from": "Desde",
+      "to": "Hasta",
+      "location": "Sede",
+      "chooseLocation": "Escoja una sede",
+      "show": "Ver",
+      "excel": "Descargar Excel",
+      "dayTotal": "Total del día",
+      "shiftN": "Corte {n}",
+      "shift": "Corte",
+      "shifts": "Cortes",
+      "shiftCount": "{count, plural, =0 {sin cortes} =1 {1 corte} other {# cortes}}",
+      "cashier": "Cajera",
+      "status": "Estado",
+      "method": "Método",
+      "open": "abierto",
+      "closed": "cerrado",
+      "total": "Total",
+      "missing": "Faltan {amount}",
+      "extra": "Sobran {amount}",
+      "balanced": "Cuadra",
+      "noShifts": "No hay cortes de caja en este período.",
+      "footnote": "Ventas a crédito, tarjeta y SINPE no entran al efectivo. Efectivo neto = ventas en efectivo − vales − gastos − otras salidas. La diferencia es solo la del efectivo (esperado − contado).",
+      "signCashier": "Firma de la cajera",
+      "signReviewer": "Revisado por",
+      "voidedCount": "Facturas anuladas (cantidad)",
+      "handedTo": "Entregado a",
+      "allLocations": "Todas las sedes",
+      "allCashiers": "Todas las cajeras",
+      "allShifts": "Todos los cortes",
+      "allMethods": "Todos los métodos",
+      "allStatuses": "Todos los estados",
+      "statusFilter": {
+        "open": "Abiertos",
+        "closed": "Cerrados",
+        "withDifference": "Con diferencia"
+      },
+      "preset": {
+        "today": "Hoy",
+        "yesterday": "Ayer",
+        "week": "Esta semana",
+        "month": "Este mes",
+        "firstHalf": "1–15",
+        "secondHalf": "16–fin de mes"
+      },
+      "availableForDeposit": "Disponible para depósito",
+      "depositFootnote": "Disponible para depósito = efectivo de cortes cerrados entregado a la administración o depositado.",
+      "byShift": "Por corte",
+      "byCashier": "Por cajera",
+      "warningsTitle": "{count, plural, =1 {1 aviso} other {# avisos}}",
+      "warningMissing": "{date} · {location}: no hay ningún corte de caja",
+      "warningOpen": "{date} · {location}: el Corte {n} de {name} sigue abierto (cierre pendiente)",
+      "sheetDay": "Cierre del día",
+      "sheetShifts": "Cortes",
+      "sheetCashiers": "Por cajera",
+      "sheetWarnings": "Avisos",
+      "conceptHeader": "Concepto",
+      "concept": {
+        "totalSales": "Ventas totales",
+        "cash": "Efectivo",
+        "sinpe": "SINPE / transferencia",
+        "card": "Tarjeta",
+        "other": "Otros métodos",
+        "productsSold": "Productos vendidos",
+        "servicesOnCredit": "Servicios a crédito (colaboradores)",
+        "voidedAmount": "Facturas anuladas",
+        "vales": "Vales",
+        "expenses": "Gastos de caja",
+        "otherOutflows": "Otras salidas (comisiones)",
+        "netCash": "Efectivo neto generado",
+        "expectedCash": "Efectivo esperado",
+        "countedCash": "Efectivo contado",
+        "difference": "Diferencia de efectivo",
+        "handedOver": "Efectivo entregado"
+      },
+      "handedToOption": {
+        "next_shift": "Al siguiente corte",
+        "admin": "A la administración",
+        "deposit": "Depósito al banco"
       }
     }
   },

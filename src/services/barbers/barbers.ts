@@ -51,7 +51,9 @@ export async function listBarbersAtLocation(tenantId: string, locationId: string
       and(
         eq(barberLocations.tenantId, tenantId),
         eq(barberLocations.locationId, locationId),
-        eq(barbers.status, "active")
+        eq(barbers.status, "active"),
+        // Staff (cashiers…) don't perform services.
+        eq(barbers.kind, "professional")
       )
     )
     .orderBy(barbers.firstName, barbers.lastName);
@@ -121,13 +123,21 @@ export type BarberInput = {
   status: BarberRow["status"];
   notes?: string;
   tags?: string[];
+  /** "professional" (settled) or "staff" (deductions account only). */
+  kind?: "professional" | "staff";
+  specialty?: string | null;
 };
+
+function checkKind(kind: string | undefined) {
+  if (kind !== undefined && kind !== "professional" && kind !== "staff") throw new BarbersError("invalidInput");
+}
 
 export async function createBarber(
   tenantId: string,
   createdBy: string,
   data: BarberInput
 ): Promise<BarberRow> {
+  checkKind(data.kind);
   const [row] = await db
     .insert(barbers)
     .values({
@@ -141,6 +151,8 @@ export async function createBarber(
       status: data.status,
       notes: data.notes ?? null,
       tags: data.tags ?? [],
+      kind: data.kind ?? "professional",
+      specialty: data.specialty?.trim() || null,
     })
     .returning();
   return row;
@@ -151,10 +163,12 @@ export async function updateBarber(
   id: string,
   data: Partial<BarberInput>
 ): Promise<BarberRow | null> {
+  checkKind(data.kind);
   const [row] = await db
     .update(barbers)
     .set({
       ...data,
+      specialty: data.specialty !== undefined ? data.specialty?.trim() || null : undefined,
       phone: data.phone !== undefined ? (data.phone ?? null) : undefined,
       email: data.email !== undefined ? (data.email ?? null) : undefined,
       notes: data.notes !== undefined ? (data.notes ?? null) : undefined,
@@ -213,6 +227,7 @@ export async function updateBarberSettlementProfile(
 export type BarberPaymentDetailsInput = {
   idNumber: string;
   iban: string;
+  bankName?: string | null;
   aliases: string[];
 };
 
@@ -238,7 +253,13 @@ export async function updateBarberPaymentDetails(
 
   const [row] = await db
     .update(barbers)
-    .set({ idNumber: data.idNumber.trim() || null, iban: iban || null, aliases, updatedAt: new Date() })
+    .set({
+      idNumber: data.idNumber.trim() || null,
+      iban: iban || null,
+      ...(data.bankName !== undefined ? { bankName: data.bankName?.trim() || null } : {}),
+      aliases,
+      updatedAt: new Date(),
+    })
     .where(and(eq(barbers.tenantId, tenantId), eq(barbers.id, id)))
     .returning();
   return row ?? null;

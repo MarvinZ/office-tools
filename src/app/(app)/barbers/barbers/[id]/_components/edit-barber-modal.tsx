@@ -21,6 +21,8 @@ export default function EditBarberModal({ barber }: { barber: BarberWithRelation
   const [email, setEmail] = useState(barber.email ?? "");
   const [status, setStatus] = useState<"active" | "inactive">(barber.status);
   const [notes, setNotes] = useState(barber.notes ?? "");
+  const [kind, setKind] = useState<"professional" | "staff">(barber.kind === "staff" ? "staff" : "professional");
+  const [specialty, setSpecialty] = useState(barber.specialty ?? "");
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -32,6 +34,8 @@ export default function EditBarberModal({ barber }: { barber: BarberWithRelation
         email: email || undefined,
         status,
         notes: notes || undefined,
+        kind,
+        specialty,
       }));
       router.refresh();
       setOpen(false);
@@ -78,6 +82,18 @@ export default function EditBarberModal({ barber }: { barber: BarberWithRelation
                     <option value="active">{t("status.active")}</option>
                     <option value="inactive">{t("status.inactive")}</option>
                   </select>
+                </div>
+                <div>
+                  <label className={labelCls}>{t("barberForm.fieldKind")}</label>
+                  <select value={kind} onChange={(e) => setKind(e.target.value as "professional" | "staff")} className={inputCls}>
+                    <option value="professional">{t("barberForm.kindProfessional")}</option>
+                    <option value="staff">{t("barberForm.kindStaff")}</option>
+                  </select>
+                  <p className="mt-1 text-xs text-zinc-400">{t("barberForm.kindHint")}</p>
+                </div>
+                <div>
+                  <label className={labelCls}>{t("barberForm.fieldSpecialty")}</label>
+                  <input value={specialty} onChange={(e) => setSpecialty(e.target.value)} placeholder={t("barberForm.specialtyPlaceholder")} className={inputCls} />
                 </div>
               </div>
               <div>

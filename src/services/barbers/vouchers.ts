@@ -50,6 +50,8 @@ export async function listVouchers(
       issuedDate: barberVouchers.issuedDate,
       note: barberVouchers.note,
       category: barberVouchers.category,
+      activityId: barberVouchers.activityId,
+      ticketId: barberVouchers.ticketId,
       closingFileId: barberVouchers.closingFileId,
       sourceRow: barberVouchers.sourceRow,
       createdBy: barberVouchers.createdBy,
@@ -128,6 +130,13 @@ export async function deleteVoucher(tenantId: string, id: string) {
     .where(and(eq(barberCashOutflows.tenantId, tenantId), eq(barberCashOutflows.voucherId, id)))
     .limit(1);
   if (fromRegister) throw new BarbersError("valeFromRegister");
+  // A service on credit is undone by voiding the service itself (in Vender).
+  const [linked] = await db
+    .select({ activityId: barberVouchers.activityId })
+    .from(barberVouchers)
+    .where(and(eq(barberVouchers.tenantId, tenantId), eq(barberVouchers.id, id)))
+    .limit(1);
+  if (linked?.activityId) throw new BarbersError("valeFromService");
   const [row] = await db
     .delete(barberVouchers)
     .where(and(eq(barberVouchers.tenantId, tenantId), eq(barberVouchers.id, id)))

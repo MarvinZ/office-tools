@@ -71,6 +71,7 @@ export default function ActivityEntryForm({
   initialActivities,
   ivaRate,
   products,
+  colleagues,
 }: {
   locationId: string;
   barbers: BarberRow[];
@@ -82,6 +83,8 @@ export default function ActivityEntryForm({
   initialActivities: ActivityListItem[];
   ivaRate: number;
   products: ProductOption[];
+  /** Everyone who can receive a service on credit (professionals and staff). */
+  colleagues: { id: string; name: string }[];
 }) {
   const t = useTranslations("barbers");
   const tc = useTranslations("common");
@@ -102,6 +105,8 @@ export default function ActivityEntryForm({
   const [client, setClient] = useState<PickedClient>({ id: null, name: "" });
   // Split payment: off = everything with paymentMethodId.
   const [splitRows, setSplitRows] = useState<PaymentRow[] | null>(null);
+  // Service on credit to a colleague: who received it ("" = a normal sale).
+  const [creditTo, setCreditTo] = useState("");
   const [performedAt, setPerformedAt] = useState(nowLocalDatetime());
 
   const [lines, setLines] = useState<CartLine[]>([]);
@@ -231,7 +236,11 @@ export default function ActivityEntryForm({
       setError(t("log.errorInvalidNumbers"));
       return;
     }
-    if (splitRows && remainingOf(ticketTotal, splitRows) !== 0) {
+    if (creditTo && productLines.length > 0) {
+      setError(t("log.creditOnlyServices"));
+      return;
+    }
+    if (!creditTo && splitRows && remainingOf(ticketTotal, splitRows) !== 0) {
       setError(t("splitPayment.mustAddUp"));
       return;
     }
@@ -243,7 +252,8 @@ export default function ActivityEntryForm({
           barberId,
           locationId,
           paymentMethodId,
-          payments: splitRows?.map((r) => ({ paymentMethodId: r.paymentMethodId, amount: Number(r.amount) })),
+          payments: creditTo ? undefined : splitRows?.map((r) => ({ paymentMethodId: r.paymentMethodId, amount: Number(r.amount) })),
+          creditTo: creditTo || null,
           clientId: client.id,
           customerName: client.name.trim() || undefined,
           // No commissionRate / feeRate / prices of products: the server resolves them.
@@ -293,6 +303,7 @@ export default function ActivityEntryForm({
         setSavedNote(t("log.ticketSaved", { services: rows.length, products: salesCount }));
         setClient({ id: null, name: "" });
         setSplitRows(null);
+        setCreditTo("");
         setPerformedAt(nowLocalDatetime());
       } catch (e) {
         // Nothing was written (the ticket is one atomic batch), so the cart is
@@ -330,6 +341,11 @@ export default function ActivityEntryForm({
           </div>
           <div>
             <label className={labelCls}>{t("log.fieldPaymentMethod")} *</label>
+            {creditTo ? (
+              <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+                {t("log.creditToColleagueMethod")}
+              </p>
+            ) : (
             <select required disabled={paymentMethods.length === 0} value={paymentMethodId} onChange={(e) => setPaymentMethodId(e.target.value)} className={inputCls}>
               <option value="">{t("log.selectPlaceholder")}</option>
               {paymentMethods.map((m) => (
@@ -339,6 +355,25 @@ export default function ActivityEntryForm({
                 </option>
               ))}
             </select>
+            )}
+            <label className="mt-2 flex flex-col gap-1 text-xs text-zinc-600 dark:text-zinc-400">
+              {t("log.creditToColleague")}
+              <select
+                value={creditTo}
+                onChange={(e) => {
+                  setCreditTo(e.target.value);
+                  if (e.target.value) setSplitRows(null);
+                }}
+                className={inputCls}
+              >
+                <option value="">{t("log.notOnCredit")}</option>
+                {colleagues
+                  .filter((c) => c.id !== barberId)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>{t("log.creditFor", { name: c.name })}</option>
+                  ))}
+              </select>
+            </label>
           </div>
           <div>
             <label className={labelCls}>{t("log.fieldCustomerName")}</label>
@@ -494,6 +529,7 @@ export default function ActivityEntryForm({
               <span className="text-zinc-500">{t("log.totalToCharge")}</span>
               <span className="text-base font-semibold tabular-nums text-black dark:text-white">{fmtColones(ticketTotal)}</span>
             </div>
+            {!creditTo && (
             <div className="flex justify-end">
               <button
                 type="button"
@@ -512,6 +548,7 @@ export default function ActivityEntryForm({
                 {splitRows ? t("splitPayment.cancel") : t("splitPayment.open")}
               </button>
             </div>
+            )}
             {splitRows && (
               <SplitPayment
                 total={ticketTotal}
