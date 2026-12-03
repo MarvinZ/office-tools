@@ -22,6 +22,11 @@ import { parseCierreGeneral, type ClosingShift } from "./parse-cierre-general";
  *   are salon expenses unless someone assigns them.
  * - A service on credit is deducted from the professional who received it
  *   (§8.2); the one who performed it is paid through the FACTURACION line.
+ *   An unknown receiver is a question too (Genesis G's ₡7,000 in Nov 2026
+ *   was skipped silently); "not a professional" leaves it out of pay.
+ * - Blocking, never guessed (Brayan, Dec 2026): a file name whose date isn't
+ *   the date inside the file must be resolved by choosing the date, and a %
+ *   written for someone with a fixed rate must be confirmed before importing.
  */
 
 export type ImportBarber = AliasCandidate & {
@@ -37,7 +42,14 @@ export type ImportDecisions = {
   names?: Record<string, string>;
   /** outflow source row → barber id, or "salon". */
   outflows?: Record<string, string>;
+  /** The business date chosen when the file name and the date inside differ. */
+  date?: string;
+  /** Apply each person's fixed rate where the cashier wrote another % (confirmed). */
+  confirmFixedRates?: boolean;
 };
+
+/** A line whose written % isn't the person's fixed rate. */
+export type RateConflict = { sourceRow: number; barberId: string; written: number; fixed: number };
 
 export type PlannedActivity = {
   barberId: string;
@@ -103,6 +115,11 @@ export type ClosingPlan = {
   productCredits: PlannedProductCredit[];
   /** Questions that block the import until answered. */
   unknownNames: UnknownName[];
+  /** File name and internal date disagree: someone must choose (blocks until decided). */
+  dateConflict: { fileDate: string; internalDate: string } | null;
+  /** Lines written at another % than the person's fixed rate (block until confirmed). */
+  rateConflicts: RateConflict[];
+  ratesConfirmed: boolean;
   /** Outflows not made out to a known professional: salon expense unless assigned. */
   openOutflows: OpenOutflow[];
   warnings: ImportWarning[];
@@ -144,6 +161,9 @@ export function planClosingImport(input: {
     deductions: [],
     productCredits: [],
     unknownNames: [],
+    dateConflict: null,
+    rateConflicts: [],
+    ratesConfirmed: input.decisions?.confirmFixedRates === true,
     openOutflows: [],
     warnings: [],
     errors: [],
@@ -174,7 +194,13 @@ export function planClosingImport(input: {
       plan.errors.push({ code: "no_date" });
     }
   } else if (plan.internalDate && plan.internalDate !== plan.businessDate) {
-    plan.warnings.push({ code: "internal_date_mismatch", values: { fileDate: plan.businessDate, internalDate: plan.internalDate } });
+    const chosen = input.decisions?.date;
+    if (chosen === plan.businessDate || chosen === plan.internalDate) {
+      plan.warnings.push({ code: "internal_date_mismatch", values: { fileDate: plan.businessDate, internalDate: plan.internalDate } });
+      plan.businessDate = chosen;
+    } else {
+      plan.dateConflict = { fileDate: plan.businessDate, internalDate: plan.internalDate };
+    }
   }
 
   const day = plan.businessDate;
@@ -218,6 +244,7 @@ export function planClosingImport(input: {
     const fixed = fixedRate.get(barberId) ?? null;
     let commissionRate = fixed ?? r.rate;
     if (fixed != null && r.rate != null && Math.abs(fixed - r.rate) > 1e-9) {
+      plan.rateConflicts.push({ sourceRow: r.sourceRow, barberId, written: r.rate, fixed });
       plan.warnings.push({ code: "rate_differs", sourceRow: r.sourceRow, barberId, values: { written: r.rate, applied: fixed } });
     }
     if (commissionRate == null) {
@@ -274,10 +301,10 @@ export function planClosingImport(input: {
 
   // ── Services on credit: deducted from the professional who received them ──
   for (const s of general.data.servicesOnCredit) {
-    const receiverKey = normalizeText(s.client);
-    const decided = nameDecisions[receiverKey];
-    const receiver = decided ?? matchPerson(s.client, barbers);
-    if (receiver && receiver !== "ignore") {
+    // Unknown receivers are asked about like any name; "ignore" = not a professional.
+    const receiver = s.client ? resolvePerson(s.client, "credit", s.sourceRow) : "ignore";
+    if (receiver === null) continue;
+    if (receiver !== "ignore") {
       plan.deductions.push({
         barberId: receiver,
         sourceRow: s.sourceRow,
@@ -319,7 +346,16 @@ export function planClosingImport(input: {
   return plan;
 }
 
-/** A plan can be imported when it has a date, no fatal errors and no open name questions. */
+/**
+ * A plan can be imported when it has a date, no fatal errors, no open name
+ * questions, no unresolved date conflict and its rate conflicts are confirmed.
+ */
 export function isPlanReady(plan: ClosingPlan): boolean {
-  return plan.errors.length === 0 && plan.businessDate != null && plan.unknownNames.length === 0;
+  return (
+    plan.errors.length === 0 &&
+    plan.businessDate != null &&
+    plan.unknownNames.length === 0 &&
+    plan.dateConflict === null &&
+    (plan.rateConflicts.length === 0 || plan.ratesConfirmed)
+  );
 }

@@ -24,7 +24,13 @@ import Decimal from "decimal.js";
  *   iva               = max(0, ivaBase) × ivaRate
  *   invoice           = max(0, net) + (ivaInformative ? 0 : iva)
  *   transfer          = invoice + tips
- *   shortfall         = max(0, −net)    (expenses the fortnight couldn't cover)
+ *   netBillable       = max(0, net)     ("neto facturable": feeds IVA and invoice)
+ *   shortfall         = max(0, −net)    ("saldo pendiente": expenses the fortnight
+ *                                        couldn't cover, kept apart, never netted
+ *                                        against anyone's invoice)
+ *
+ * Invariant checked before closing (Brayan, Dec 2026):
+ *   invoice + nonInvoiced = netBillable + ivaPaid, per row and in total.
  *
  * With the default ivaBaseRate of 1, ivaBase equals net. Per-barber variations
  * (Maicol's 50% IVA base, Jorge's informative-only IVA, Imara's fixed addition,
@@ -121,7 +127,10 @@ export type BarberSettlement = {
   warrantyClawback: number; // commission taken back for services a colleague redid
   servicesReceived: number; // services received from colleagues, deducted (§8.2)
   totalExpenses: number;
+  /** "Neto calculado": can be negative; a control figure, never summed with invoices. */
   net: number;
+  /** "Neto facturable" = max(0, net): what IVA and the invoice are based on. */
+  netBillable: number;
   ivaBase: number;
   iva: number;
   ivaPaid: number; // iva, or 0 when informative
@@ -239,10 +248,17 @@ export function computeBarberSettlement(
   // ivaBase = net, so nonInvoiced is 0.
   const payableNet = Decimal.max(ZERO, net);
   const invoicedNet = Decimal.max(ZERO, Decimal.min(payableNet, ivaBase));
-  const nonInvoiced = payableNet.minus(invoicedNet);
-  const invoice = invoicedNet.plus(ivaPaid);
-  const transfer = invoice.plus(nonInvoiced).plus(tips);
   const shortfall = Decimal.max(ZERO, net.neg());
+  // Reported figures are rounded to céntimos, but the invoice figures are
+  // derived from the rounded parts so that, as printed, invoice + outside
+  // invoice = billable net + IVA paid exactly (Brayan, Dec 2026: the
+  // difference must be ₡0.00 per row and in total), and the transfer adds up.
+  const netBillableR = cents(payableNet);
+  const invoicedNetR = cents(invoicedNet);
+  const ivaPaidR = cents(ivaPaid);
+  const invoiceR = new Decimal(invoicedNetR).plus(ivaPaidR);
+  const nonInvoicedR = new Decimal(netBillableR).minus(invoicedNetR);
+  const transferR = invoiceR.plus(nonInvoicedR).plus(cents(tips));
 
   return {
     serviceCount: input.lines.length,
@@ -259,14 +275,15 @@ export function computeBarberSettlement(
     servicesReceived: cents(servicesReceived),
     totalExpenses: cents(totalExpenses),
     net: cents(net),
+    netBillable: netBillableR,
     ivaBase: cents(ivaBase),
     iva: cents(iva),
-    ivaPaid: cents(ivaPaid),
+    ivaPaid: ivaPaidR,
     ivaInformative: profile.ivaInformative,
-    invoice: cents(invoice),
-    nonInvoiced: cents(nonInvoiced),
+    invoice: invoiceR.toNumber(),
+    nonInvoiced: nonInvoicedR.toNumber(),
     tips: cents(tips),
-    transfer: cents(transfer),
+    transfer: transferR.toNumber(),
     shortfall: cents(shortfall),
     shortfallToSalary: profile.shortfallToSalary ?? false,
     byRate: [...rates.values()]

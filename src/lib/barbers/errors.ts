@@ -59,6 +59,9 @@ export type BarbersErrorCode =
   | "chooseRegister"
   | "paymentsDontAddUp"
   | "clientNameRequired"
+  | "closingChecksFailed"
+  | "shortfallNoteRequired"
+  | "ownShortfall"
   | "ownRole"
   | "notInOrganization";
 

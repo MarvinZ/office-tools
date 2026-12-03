@@ -42,6 +42,10 @@ export type ClosingDecisions = {
   outflows?: Record<string, Record<string, string>>; // fileName → (row → barberId | "salon")
   /** Re-import files already imported unchanged (e.g. after changing rates). */
   reimport?: boolean;
+  /** fileName → the business date chosen when name and internal date differ. */
+  dates?: Record<string, string>;
+  /** fileName → fixed rates confirmed over the % the cashier wrote. */
+  confirmFixedRates?: Record<string, boolean>;
 };
 
 /** Placeholder id for a professional that will be created on import. */
@@ -155,6 +159,8 @@ export async function previewClosings(
         Object.entries(decisions.names ?? {}).map(([key, v]) => [key, v === "new" ? `${NEW_BARBER_PREFIX}${key}` : v])
       ),
       outflows: decisions.outflows?.[upload.name],
+      date: decisions.dates?.[upload.name],
+      confirmFixedRates: decisions.confirmFixedRates?.[upload.name] === true,
     };
     const plan = planClosingImport({
       workbook: XLSX.read(upload.bytes),

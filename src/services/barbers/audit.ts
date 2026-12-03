@@ -45,6 +45,7 @@ export type BarberAuditAction =
   | "cash.closed"
   | "cash.outflow"
   | "cash.outflowDeleted"
+  | "cash.shortfallDecision"
   | "expense.created"
   | "expense.updated"
   | "expense.deleted"

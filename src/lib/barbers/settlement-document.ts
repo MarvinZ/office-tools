@@ -19,6 +19,8 @@ export type SettlementDocLineKey =
   | "carryOver"
   | "warrantyClawback"
   | "net"
+  | "netBillable"
+  | "shortfall"
   | "iva"
   | "invoice"
   | "nonInvoiced"
@@ -58,6 +60,13 @@ export function settlementDocLines(
       ? [{ key: "warrantyClawback" as const, amount: s.warrantyClawback, sign: "−" as const }]
       : []),
     { key: "net", amount: s.net, sign: "=" },
+    // A negative net isn't billed: billable net 0 and the rest as a pending balance.
+    ...(s.net < 0
+      ? [
+          { key: "netBillable" as const, amount: s.netBillable, sign: "=" as const },
+          { key: "shortfall" as const, amount: s.shortfall, sign: "=" as const },
+        ]
+      : []),
     // Informative IVA is shown but not added — internal views only.
     ...(audience === "receipt" && s.ivaInformative
       ? []
@@ -100,7 +109,7 @@ export type WorkbookLabels = {
 
 const SUMMARY_KEYS = [
   "serviceIncome", "addition", "cardFee", "maintenance", "productCredit", "servicesReceived", "vales", "carryOver",
-  "warrantyClawback", "net", "iva", "invoice", "nonInvoiced", "tips", "transfer",
+  "warrantyClawback", "net", "netBillable", "iva", "invoice", "nonInvoiced", "tips", "transfer", "shortfall",
 ] as const;
 
 const MONEY = "#,##0.00";

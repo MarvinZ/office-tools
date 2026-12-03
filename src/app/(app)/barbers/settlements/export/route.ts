@@ -49,8 +49,8 @@ export async function GET(request: Request) {
       t("settlements.colIncome"), t("settlements.colAddition"), t("settlements.colCardFee"),
       t("settlements.colMaintenance"), t("settlements.colProductCredit"), t("settlements.colServicesReceived"),
       t("settlements.colVales"), t("settlements.colCarryOver"), t("settlements.colWarrantyClawback"),
-      t("settlements.colNet"), t("settlements.colIva"), t("settlements.colInvoice"), t("settlements.colNonInvoiced"),
-      t("settlements.colTips"), t("settlements.colTransfer"),
+      t("settlements.colNet"), t("settlements.colNetBillable"), t("settlements.colIva"), t("settlements.colInvoice"),
+      t("settlements.colNonInvoiced"), t("settlements.colTips"), t("settlements.colTransfer"), t("settlements.colPendingBalance"),
     ],
     total: t("settlements.total"),
     transferHeaders: [

@@ -10,8 +10,13 @@ import { paymentMethodCodeOfName } from "./closing-import/normalize";
  * (counted). For cash, expected = float at opening + cash sales − cash taken
  * out during the shift. Card = the terminal's closing total; SINPE = the
  * transfers received. Sales on credit bring no money in, so they're shown but
- * not counted. Difference = expected − counted: positive is a shortfall,
- * charged to the shift's cashier (Brayan, Nov 2026).
+ * not counted.
+ *
+ * The shift's difference is the CASH difference only (NOURA cierre de caja,
+ * Dec 2026: "diferencia = efectivo contado − efectivo esperado"); card and
+ * SINPE are compared per method for control but don't make a shortfall.
+ * Stored as expected − counted, so positive = shortfall. A shortfall is never
+ * charged automatically: an admin decides (services/barbers/cash-shortfalls).
  */
 
 export type MethodKind = "cash" | "card" | "sinpe" | "credit" | "other";
@@ -69,7 +74,10 @@ export type ShiftClosing = {
   lines: ShiftClosingLine[];
   expectedTotal: number; // countable lines only
   countedTotal: number;
-  difference: number; // > 0 shortfall, < 0 surplus
+  /** Cash only: expected − counted; > 0 shortfall, < 0 surplus. */
+  difference: number;
+  /** Card / SINPE / other lines that don't match, for control (no shortfall). */
+  otherDifferences: number;
 };
 
 const cents = (d: Decimal) => d.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toNumber();
@@ -97,6 +105,8 @@ export function computeShiftClosing(input: {
 
   let expectedTotal = new Decimal(0);
   let countedTotal = new Decimal(0);
+  let cashDifference = new Decimal(0);
+  let otherDifferences = new Decimal(0);
   const lines = methods.map((m, i): ShiftClosingLine => {
     const kind = methodKind(m.name);
     const counts = kind !== "credit";
@@ -109,6 +119,8 @@ export function computeShiftClosing(input: {
     const counted = new Decimal(raw ?? 0);
     expectedTotal = expectedTotal.plus(expected);
     countedTotal = countedTotal.plus(counted);
+    if (kind === "cash") cashDifference = cashDifference.plus(expected.minus(counted));
+    else otherDifferences = otherDifferences.plus(expected.minus(counted).abs());
     return {
       paymentMethodId: m.paymentMethodId,
       name: m.name,
@@ -127,6 +139,7 @@ export function computeShiftClosing(input: {
     lines,
     expectedTotal: cents(expectedTotal),
     countedTotal: cents(countedTotal),
-    difference: cents(expectedTotal.minus(countedTotal)),
+    difference: cents(cashDifference),
+    otherDifferences: cents(otherDifferences),
   };
 }

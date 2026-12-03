@@ -1027,7 +1027,7 @@
       "prepareMessage": "Prepare WhatsApp message",
       "messageNote": "The message opens in WhatsApp for you to review; nothing is sent unless you send it."
     },
-    "tabLog": "Log",
+    "tabLog": "Sell",
     "tabBarbers": "Barbers",
     "tabLocations": "Locations",
     "tabServices": "Services",
@@ -1045,7 +1045,7 @@
       "inactive": "Inactive"
     },
     "log": {
-      "title": "Log Activity",
+      "title": "Sell",
       "subtitle": "Record a service on the spot. The form stays open so you can log the next one right away.",
       "chooseLocationSubtitle": "Choose which location this device is at. You won't be asked again on this device.",
       "changeLocation": "Change location",
@@ -1351,7 +1351,7 @@
       "colMaintenance": "Maintenance",
       "colProductCredit": "Products",
       "colVales": "Vales",
-      "colNet": "Net",
+      "colNet": "Calculated net",
       "colIva": "IVA",
       "colInvoice": "Invoice",
       "colTips": "Tips",
@@ -1402,7 +1402,13 @@
       "carryUndo": "Undo",
       "reopenReasonPrompt": "Why are you reopening this fortnight? (required)",
       "colServicesReceived": "Services received",
-      "colNonInvoiced": "Outside invoice"
+      "colNonInvoiced": "Outside invoice",
+      "colNetBillable": "Billable net",
+      "colPendingBalance": "Pending balance",
+      "corrected": "Corrected (reopened)",
+      "closedWithException": "Closed with a documented exception: {reason}",
+      "exceptionReasonPrompt": "Some checks fail. To close anyway, write the reason (stored and shown with the closing):",
+      "closeWithException": "Close with exception"
     },
     "paymentDetails": {
       "idNumber": "ID number (cédula)",
@@ -1438,7 +1444,9 @@
         "transfer": "Total to transfer",
         "warrantyClawback": "Warranty: commission taken back",
         "servicesReceived": "Services received from colleagues",
-        "nonInvoiced": "Paid outside the invoice"
+        "nonInvoiced": "Paid outside the invoice",
+        "netBillable": "Billable net",
+        "shortfall": "Pending balance (not invoiced)"
       },
       "mixedSheet": "By rate",
       "sendInvoiceTo": "Send the electronic invoice to:"
@@ -1570,7 +1578,8 @@
         "category": "Category",
         "description": "Description",
         "amount": "Amount",
-        "paidWith": "Paid with"
+        "paidWith": "Paid with",
+        "decision": "Decision"
       },
       "actions": {
         "activity": {
@@ -1635,7 +1644,8 @@
           "opened": "Register opened · Shift {shift} on {date} · float {openingCash}",
           "closed": "Register closed · Shift {shift} on {date} · expected {expected}, counted {counted}, difference {difference}",
           "outflow": "Cash out {amount} · {concept}",
-          "outflowDeleted": "Cash out deleted: {amount} · {concept}"
+          "outflowDeleted": "Cash out deleted: {amount} · {concept}",
+          "shortfallDecision": "Shortfall decision for {cashier}: {amount}"
         },
         "expense": {
           "created": "Expense recorded {amount} · {description} · {date}",
@@ -1720,7 +1730,13 @@
       "planError": {
         "missing_sheet": "The {sheet} sheet is missing. Sheets in this file: {sheets}.",
         "no_date": "No date in the file name or in the sheet. Rename the file as CIERRE DD-MM-AAAA.xlsx."
-      }
+      },
+      "dateConflict": "The file name says {fileDate}, but the date inside the closing is {internalDate}. Choose which day it is; it isn't imported until you decide.",
+      "useDate": "It's {date}",
+      "ratesTitle": "Percentages written differently from the person's fixed %",
+      "rateLine": "{name}: {count, plural, =1 {1 line} other {# lines}} at {written}; fixed % is {fixed} (rows {rows})",
+      "confirmRates": "Apply each person's fixed % to these lines",
+      "ratesHint": "If the fixed % is wrong, fix it on the person's page before importing."
     },
     "rateChanges": {
       "scope": "Applies to",
@@ -1817,7 +1833,7 @@
     },
     "cash": {
       "title": "Cash shortfalls",
-      "subtitle": "Differences per cash shift, from the imported daily closings. A shortfall is charged to the shift's cashier in the same fortnight's payment.",
+      "subtitle": "Cash differences per shift, from imported closings and the register. A shortfall is never charged on its own: an admin decides per shift.",
       "prev": "Previous fortnight",
       "next": "Next fortnight",
       "daysImported": "{count, plural, =0 {no days imported} one {# day imported} other {# days imported}}",
@@ -1826,7 +1842,7 @@
       "cashier": "Cashier",
       "shortfall": "Shortfall",
       "surplus": "Surplus",
-      "applyNote": "Shortfalls are deducted from each cashier's payment for the fortnight ending {date}.",
+      "applyNote": "Only shortfalls marked “Charge” are deducted from the cashier, in the payment of the fortnight ending {date}.",
       "date": "Date",
       "shift": "Shift",
       "shiftN": "Shift {n}",
@@ -1835,7 +1851,17 @@
       "difference": "Difference",
       "missing": "{amount} missing",
       "extra": "{amount} over",
-      "shiftsClosed": "{count, plural, =0 {no shifts in the app} one {# shift in the app} other {# shifts in the app}}"
+      "shiftsClosed": "{count, plural, =0 {no shifts in the app} one {# shift in the app} other {# shifts in the app}}",
+      "charged": "To charge",
+      "pendingDecision": "To decide",
+      "notCharged": "Not charged",
+      "decision": "Decision",
+      "decisions": {
+        "pending": "Pending",
+        "charge": "Charge the cashier",
+        "no_charge": "Don't charge"
+      },
+      "decisionNotePrompt": "Write the note for this decision (required):"
     },
     "errors": {
       "generic": "Something went wrong. Please try again.",
@@ -1892,7 +1918,10 @@
       "commissionFromRegister": "This commission was paid from the register: to undo it, delete that cash-out in the Register while the shift is open.",
       "chooseRegister": "Choose the open register the cash comes out of.",
       "paymentsDontAddUp": "The split payment amounts must add up to the ticket total.",
-      "clientNameRequired": "Enter the client's name."
+      "clientNameRequired": "Enter the client's name.",
+      "closingChecksFailed": "Some checks fail. Fix them or close with a documented exception.",
+      "shortfallNoteRequired": "Write a note for the decision.",
+      "ownShortfall": "You can't decide on the shortfall of a shift you worked."
     },
     "tabGroupProducts": "Products",
     "tabGroupReports": "Cash & reports",
@@ -1993,7 +2022,7 @@
       "addOutflow": "Record cash out",
       "errorOutflow": "Enter the amount and the concept.",
       "closeTitle": "Close Shift {n}",
-      "closeHint": "Count each payment method. A shortfall is charged to the shift's cashier.",
+      "closeHint": "Count each payment method. The shift's difference is the cash one; a shortfall stays pending until an admin decides whether to charge it.",
       "countHint": {
         "cash": "What's in the drawer, float included",
         "card": "Card terminal closing total",
@@ -2008,7 +2037,7 @@
       "counted": "Counted",
       "difference": "Difference",
       "note": "Notes",
-      "confirmShortfall": "{amount} short. It will be charged to the shift's cashier. Close the shift?",
+      "confirmShortfall": "{amount} short in cash. It stays pending until an admin decides whether to charge it. Close the shift?",
       "confirmClose": "Close the shift?",
       "confirm": "Confirm closing",
       "close": "Close register",
@@ -2035,7 +2064,8 @@
         "goTo": "Go to register"
       },
       "commissionOutflow": "Product commissions",
-      "toExpenses": "→ Expenses"
+      "toExpenses": "→ Expenses",
+      "cashDifference": "Cash difference"
     },
     "tabExpenses": "Expenses",
     "expenses": {
@@ -2179,6 +2209,46 @@
       "mustAddUp": "The split payment amounts must add up to the ticket total.",
       "open": "Split the payment",
       "cancel": "Don't split"
+    },
+    "closingChecks": {
+      "titleOk": "Ready to close: every check passes.",
+      "titleClosedOk": "Closed with every check passing.",
+      "titleFailed": "{count, plural, =1 {1 check fails} other {# checks fail}}: it can't be closed without a documented exception.",
+      "blockedNote": "Fix what's listed and check again. If it must be closed anyway, “Close with exception” asks for the reason, which is stored and shown with the closing.",
+      "ok": "Passes",
+      "failed": "Fails",
+      "more": "and {count} more",
+      "check": {
+        "invoiceEquation": "Per person: invoice + outside invoice = billable net + IVA",
+        "totalsEquation": "The TOTAL row obeys the same equation and adds up its rows",
+        "noNegativePayments": "No negative invoice or transfer",
+        "everyDayClosed": "Every operating day has its daily closing (imported or register)",
+        "registersClosed": "No register shift left open",
+        "importsComplete": "Every imported closing still has all its lines and matched its sheet",
+        "noPendingMethod": "No service with the “Pendiente” payment method",
+        "fixedRatesApplied": "People with a fixed % have it on every imported line",
+        "cardFeeRates": "Every line uses its payment method's current card fee"
+      },
+      "item": {
+        "invoiceEquation": "{name}: difference {difference}",
+        "totalsEquation": "Difference in the total: {difference}",
+        "totalsSum": "{what}: total {total}, rows add up to {rows}",
+        "noNegativePayments": "{name}: invoice {invoice}, transfer {transfer}",
+        "registersClosed": "{date}: {count, plural, =1 {1 shift open} other {# shifts open}}",
+        "importsComplete": "{date}: {linesNow} lines now of {linesImported} imported; {problems}",
+        "noPendingMethod": "{date} · {name} · {amount}",
+        "fixedRatesApplied": "{name}: {count, plural, =1 {1 line} other {# lines}} at another % (fixed {fixed})",
+        "cardFeeRates": "{method}: {count, plural, =1 {1 line} other {# lines}} at {lineFee}; current is {methodFee}"
+      },
+      "field": {
+        "netBillable": "Billable net",
+        "ivaPaid": "IVA",
+        "invoice": "Invoice",
+        "nonInvoiced": "Outside invoice",
+        "transfer": "Transfer",
+        "shortfall": "Pending balance",
+        "pendingBalance": "Pending balance (negative nets)"
+      }
     }
   },
   "webhooks": {

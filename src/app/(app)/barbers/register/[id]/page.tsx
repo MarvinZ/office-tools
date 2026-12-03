@@ -70,6 +70,10 @@ export default async function ShiftPage({ params }: { params: Promise<{ id: stri
             <td />
             <td className="px-3 py-2 text-right tabular-nums">{fmtColones(closing.expectedTotal)}</td>
             <td className="px-3 py-2 text-right tabular-nums">{shift.status === "closed" ? fmtColones(closing.countedTotal) : "—"}</td>
+            <td />
+          </tr>
+          <tr className="font-semibold">
+            <td className="px-3 py-2" colSpan={4}>{t("cashDifference")}</td>
             <td className={`px-3 py-2 text-right tabular-nums ${shift.status === "closed" && closing.difference > 0 ? "text-red-700 dark:text-red-400" : ""}`}>
               {shift.status === "closed" ? diff(closing.difference) : "—"}
             </td>

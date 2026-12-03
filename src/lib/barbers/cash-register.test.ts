@@ -79,6 +79,17 @@ describe("shift closing (CIERRE GENERAL)", () => {
     expect(c.lines[2]).toMatchObject({ counted: 0, difference: 82_500 });
   });
 
+  it("the shift's difference is cash only; card/SINPE mismatches are control figures (Dec 2026)", () => {
+    const c = computeShiftClosing({
+      openingCash: 0,
+      methods,
+      outflows: [],
+      counted: { cash: 55_000, card: 27_000, sinpe: 82_500 },
+    });
+    expect(c.difference).toBe(500); // ₡500 short in the drawer
+    expect(c.otherDifferences).toBe(700); // the card terminal total doesn't match
+  });
+
   it("adds a cash line when the tenant has no cash method", () => {
     const c = computeShiftClosing({
       openingCash: 10_000,

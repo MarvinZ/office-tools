@@ -21,11 +21,17 @@ function fortnightFrom(period: string) {
   return fortnight;
 }
 
-export async function closeFortnightAction(period: string) {
+/** `exceptionReason`: required only when a closing check fails (documented, shown with the closing). */
+export async function closeFortnightAction(period: string, exceptionReason?: string) {
   return barbersAction(async () => {
     const [userId, tenant] = await Promise.all([requireAdmin(), requireTenant()]);
-    const { version, totalTransfer } = await closeFortnight(tenant.id, userId, fortnightFrom(period));
-    await auditBarbers(tenant.id, userId, "fortnight.closed", { entityId: period, summary: { period, version, totalTransfer } });
+    const { version, totalTransfer, checks, exception } = await closeFortnight(tenant.id, userId, fortnightFrom(period), exceptionReason);
+    const failed = checks.filter((c) => !c.ok).map((c) => c.code).join(", ");
+    await auditBarbers(tenant.id, userId, "fortnight.closed", {
+      entityId: period,
+      summary: { period, version, totalTransfer, ...(failed ? { failedChecks: failed } : {}) },
+      reason: exception,
+    });
     revalidatePath("/barbers/settlements");
   });
 }

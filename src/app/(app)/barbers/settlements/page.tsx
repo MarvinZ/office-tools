@@ -10,6 +10,9 @@ import { fmtColones } from "@/lib/barbers/currency";
 import ClosingControls from "./_components/closing-controls";
 import CarryOverControl from "./_components/carry-over-control";
 import { closingStatus, parseVersion } from "./_lib/closing-status";
+import ClosingChecksPanel from "./_components/closing-checks-panel";
+import { getClosingChecks } from "@/services/barbers/closing-checks";
+import { checksPass } from "@/lib/barbers/closing-checks";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +32,9 @@ export default async function SettlementsPage({
     parseVersion(version)
   );
   const { rows, totals, settings } = effective;
+  // Checks run live while the fortnight is open; a closing shows the ones it was closed with.
+  const checks = closing ? closing.checks : await getClosingChecks(tenant.id, fortnight, effective);
+  const reopenedBefore = !closing && versions.length > 0;
   // Viewing an older, superseded closing rather than the fortnight's current state.
   const viewingOld = !!closing?.reopenedAt;
   // Print/export show exactly what's on screen.
@@ -61,12 +67,16 @@ export default async function SettlementsPage({
     ...(totals.warrantyClawback > 0
       ? [{ key: "warrantyClawback" as const, label: t("settlements.colWarrantyClawback"), deduction: true }]
       : []),
+    // Calculated net is a control figure (can be negative); IVA and the invoice
+    // follow the billable net, and a negative net becomes a pending balance.
     { key: "net", label: t("settlements.colNet") },
+    { key: "netBillable", label: t("settlements.colNetBillable") },
     { key: "iva", label: t("settlements.colIva") },
     { key: "invoice", label: t("settlements.colInvoice") },
     ...(totals.nonInvoiced > 0 ? [{ key: "nonInvoiced" as const, label: t("settlements.colNonInvoiced") }] : []),
     { key: "tips", label: t("settlements.colTips") },
     { key: "transfer", label: t("settlements.colTransfer"), strong: true },
+    ...(totals.shortfall > 0 ? [{ key: "shortfall" as const, label: t("settlements.colPendingBalance") }] : []),
   ];
 
   function cell(row: BarberSettlementRow | SettlementTotals, key: (typeof columns)[number]["key"], isTotal: boolean) {
@@ -123,8 +133,9 @@ export default async function SettlementsPage({
             {closingStatus(t, closing)}
           </span>
         ) : (
+          // Preliminar until first closed; Corregido once reopened (Brayan, Dec 2026).
           <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-            {t("settlements.preliminary")}
+            {t(reopenedBefore ? "settlements.corrected" : "settlements.preliminary")}
           </span>
         )}
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
@@ -145,10 +156,21 @@ export default async function SettlementsPage({
               {t("settlements.backToCurrent")}
             </Link>
           ) : (
-            isAdmin && (isClosed || canClose) && <ClosingControls period={key} closed={isClosed} />
+            isAdmin && (isClosed || canClose) && (
+              <ClosingControls period={key} closed={isClosed} checksOk={!checks || checksPass(checks)} />
+            )
           )}
         </div>
       </div>
+
+      {closing?.exceptionReason && (
+        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+          <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+          {t("settlements.closedWithException", { reason: closing.exceptionReason })}
+        </div>
+      )}
+
+      {checks && rows.length > 0 && <ClosingChecksPanel checks={checks} closed={!!closing} />}
 
       {changedSinceClose && (
         <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">

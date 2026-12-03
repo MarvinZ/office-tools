@@ -16,6 +16,8 @@ import {
 } from "@/lib/barbers/settlement";
 import { getBarberSettings, type BarberSettings } from "./settings";
 import { BarbersError } from "@/lib/barbers/errors";
+import { checksPass, type ClosingCheck } from "@/lib/barbers/closing-checks";
+import { getClosingChecks } from "./closing-checks";
 
 /** The service a warranty redo points at (self-join of barber_activities). */
 const originalActivity = alias(barberActivities, "original_activity");
@@ -28,7 +30,7 @@ export type BarberSettlementRow = BarberSettlement & {
 /** Numeric fields of a settlement that are meaningful to total across barbers. */
 const SUMMABLE = [
   "grossCharged", "serviceIncome", "addition", "cardFee", "maintenance", "productCredit", "servicesReceived", "vales", "carryOver", "warrantyClawback", "nonInvoiced",
-  "totalExpenses", "net", "iva", "ivaPaid", "invoice", "tips", "transfer", "shortfall",
+  "totalExpenses", "net", "netBillable", "iva", "ivaPaid", "invoice", "tips", "transfer", "shortfall",
 ] as const;
 export type SettlementTotals = Record<(typeof SUMMABLE)[number], number> & { serviceCount: number };
 
@@ -191,6 +193,10 @@ export type FortnightClosingInfo = {
   closedBy: string;
   reopenedAt: Date | null;
   reopenReason: string | null;
+  /** Checks as they stood at closing; null for closings made before checks existed. */
+  checks: ClosingCheck[] | null;
+  /** Why it was closed although a check failed (a documented exception). */
+  exceptionReason: string | null;
 };
 
 export type ClosingVersion = FortnightClosingInfo & { totalTransfer: number };
@@ -230,6 +236,7 @@ function readSnapshot(raw: unknown): FortnightSettlements {
       warrantyClawback: r.warrantyClawback ?? 0,
       servicesReceived: r.servicesReceived ?? 0,
       nonInvoiced: r.nonInvoiced ?? 0,
+      netBillable: r.netBillable ?? Math.max(0, r.net),
       shortfallToSalary: r.shortfallToSalary ?? false,
       byRate: r.byRate ?? [],
     })),
@@ -239,6 +246,7 @@ function readSnapshot(raw: unknown): FortnightSettlements {
       warrantyClawback: s.totals.warrantyClawback ?? 0,
       servicesReceived: s.totals.servicesReceived ?? 0,
       nonInvoiced: s.totals.nonInvoiced ?? 0,
+      netBillable: s.totals.netBillable ?? s.rows.reduce((n, r) => n + Math.max(0, r.netBillable ?? r.net), 0),
     },
     settings: {
       ...s.settings,
@@ -285,6 +293,8 @@ function closingInfo(row: typeof barberFortnightClosings.$inferSelect): Fortnigh
     closedBy: row.closedBy,
     reopenedAt: row.reopenedAt,
     reopenReason: row.reopenReason,
+    checks: (row.checks as ClosingCheck[] | null) ?? null,
+    exceptionReason: row.exceptionReason,
   };
 }
 
@@ -340,12 +350,17 @@ export async function getSettlementView(
  * Freeze the fortnight's current live settlements as a new version. A
  * fortnight that hasn't started can't be closed; closing one that's still
  * running is allowed (the shop pays on the 15th / last day itself).
+ *
+ * Closing is gated by the closing checks (lib/barbers/closing-checks.ts):
+ * if any fails, it's refused unless an admin gives a documented exception,
+ * which is stored with the closing and shown with it (Brayan, Dec 2026).
  */
 export async function closeFortnight(
   tenantId: string,
   closedBy: string,
-  fortnight: Fortnight
-): Promise<{ version: number; totalTransfer: number }> {
+  fortnight: Fortnight,
+  exceptionReason?: string | null
+): Promise<{ version: number; totalTransfer: number; checks: ClosingCheck[]; exception: string | null }> {
   if (fortnight.from > todayBusinessDate()) throw new BarbersError("fortnightNotStarted");
   const period = fortnightKey(fortnight);
   const [snapshot, [{ maxVersion }]] = await Promise.all([
@@ -355,15 +370,28 @@ export async function closeFortnight(
       .from(barberFortnightClosings)
       .where(and(eq(barberFortnightClosings.tenantId, tenantId), eq(barberFortnightClosings.period, period))),
   ]);
+  const checks = await getClosingChecks(tenantId, fortnight, snapshot);
+  const passed = checksPass(checks);
+  const exception = passed ? null : exceptionReason?.trim() || null;
+  if (!passed && !exception) throw new BarbersError("closingChecksFailed");
   // Both unique indexes make this safe against a double click or two admins
   // at once: the loser inserts nothing.
   const inserted = await db
     .insert(barberFortnightClosings)
-    .values({ id: crypto.randomUUID(), tenantId, period, version: (maxVersion ?? 0) + 1, snapshot, closedBy })
+    .values({
+      id: crypto.randomUUID(),
+      tenantId,
+      period,
+      version: (maxVersion ?? 0) + 1,
+      snapshot,
+      closedBy,
+      checks,
+      exceptionReason: exception,
+    })
     .onConflictDoNothing()
     .returning({ id: barberFortnightClosings.id });
   if (inserted.length === 0) throw new BarbersError("fortnightClosed");
-  return { version: (maxVersion ?? 0) + 1, totalTransfer: snapshot.totals.transfer };
+  return { version: (maxVersion ?? 0) + 1, totalTransfer: snapshot.totals.transfer, checks, exception };
 }
 
 /** Supersede the current closing; the fortnight goes back to live figures. */

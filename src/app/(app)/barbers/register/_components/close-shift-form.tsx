@@ -27,12 +27,15 @@ export default function CloseShiftForm({ shiftId, lines }: { shiftId: string; li
   const preview = useMemo(() => {
     let expected = new Decimal(0);
     let counted = new Decimal(0);
+    // The shift's difference is the cash drawer only (Dec 2026); other methods are checks.
+    let cashDiff = new Decimal(0);
     for (const l of lines) {
       expected = expected.plus(l.expected);
       const v = Number(counts[l.key]);
       if (Number.isFinite(v)) counted = counted.plus(v);
+      if (l.kind === "cash") cashDiff = cashDiff.plus(new Decimal(l.expected).minus(Number.isFinite(v) ? v : 0));
     }
-    return { expected: expected.toNumber(), counted: counted.toNumber(), difference: expected.minus(counted).toNumber() };
+    return { expected: expected.toNumber(), counted: counted.toNumber(), difference: cashDiff.toNumber() };
   }, [lines, counts]);
 
   const complete = lines.every((l) => counts[l.key] !== undefined && counts[l.key].trim() !== "" && Number(counts[l.key]) >= 0);
@@ -105,7 +108,7 @@ export default function CloseShiftForm({ shiftId, lines }: { shiftId: string; li
         <div><span className="text-xs text-zinc-500">{t("expected")}</span><p className="font-semibold tabular-nums">{fmtColones(preview.expected)}</p></div>
         <div><span className="text-xs text-zinc-500">{t("counted")}</span><p className="font-semibold tabular-nums">{fmtColones(preview.counted)}</p></div>
         <div>
-          <span className="text-xs text-zinc-500">{t("difference")}</span>
+          <span className="text-xs text-zinc-500">{t("cashDifference")}</span>
           <p className={`font-semibold tabular-nums ${preview.difference > 0 ? "text-red-700 dark:text-red-400" : ""}`}>{complete ? diffLabel(preview.difference) : "—"}</p>
         </div>
       </div>

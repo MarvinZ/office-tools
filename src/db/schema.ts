@@ -760,6 +760,10 @@ export const barberFortnightClosings = pgTable("barber_fortnight_closings", {
   reopenedBy: text("reopened_by"),
   reopenedAt: timestamp("reopened_at"),
   reopenReason: text("reopen_reason"), // required when reopening (spec §11.1)
+  // The closing checks as they stood when closed (lib/barbers/closing-checks.ts),
+  // and the documented reason when an admin closed despite a failing one.
+  checks: jsonb("checks"),
+  exceptionReason: text("exception_reason"),
 }, (t) => [
   uniqueIndex("barber_fortnight_closings_version_uq").on(t.tenantId, t.period, t.version),
   uniqueIndex("barber_fortnight_closings_current_uq").on(t.tenantId, t.period).where(sql`${t.reopenedAt} is null`),
@@ -1107,6 +1111,22 @@ export const barberCashShifts = pgTable("barber_cash_shifts", {
   uniqueIndex("barber_cash_shifts_number_uq").on(t.tenantId, t.locationId, t.businessDate, t.shiftNumber),
   uniqueIndex("barber_cash_shifts_open_uq").on(t.tenantId, t.locationId).where(sql`${t.status} = 'open'`),
 ]);
+
+// An admin's decision on a cash shortfall (NOURA, Dec 2026: "un faltante de
+// caja nunca debe rebajarse automáticamente"): charge it to the shift's
+// cashier, don't, or leave it pending. Keyed by the shift it came from:
+// "shift:<cash shift id>" (register) or "file:<closing file id>:<1|2>"
+// (imported CIERRE). No row = pending. A cashier can't decide on her own shift.
+export const barberShortfallDecisions = pgTable("barber_shortfall_decisions", {
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
+  key: text("key").notNull(),
+  decision: text("decision").notNull(), // charge | no_charge | pending
+  amount: numeric("amount", { precision: 12, scale: 2 }).notNull(), // shortfall when decided
+  cashier: text("cashier").notNull(),
+  note: text("note").notNull(),
+  decidedBy: text("decided_by").notNull(),
+  decidedAt: timestamp("decided_at").defaultNow().notNull(),
+}, (t) => [primaryKey({ columns: [t.tenantId, t.key] })]);
 
 // Cash taken out of the drawer during a shift ("salidas de efectivo"). Made
 // out to a professional, it's also a vale (barberVouchers) deducted from their

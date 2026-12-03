@@ -42,8 +42,12 @@ const methods: ImportPaymentMethod[] = [
   { id: "credit", code: "CREDITO", feeRate: 0 },
   { id: "pending", code: "PENDIENTE", feeRate: 0 },
 ];
-// The one outflow a person has to assign by hand: "VALE IMARA MINOXIDIL" (1 Nov, row 20).
-const DECISIONS: Record<string, { outflows: Record<string, string> }> = { "2026-11-01": { outflows: { "20": "IMARA" } } };
+// What a person answers by hand: "VALE IMARA MINOXIDIL" is Imara's (1 Nov, row
+// 20), and LESLIE, who received a service on credit on 12 Nov, is a cashier.
+const DECISIONS: Record<string, { outflows?: Record<string, string>; names?: Record<string, string> }> = {
+  "2026-11-01": { outflows: { "20": "IMARA" } },
+  "2026-11-12": { names: { LESLIE: "ignore" } },
+};
 
 /** "Recibira Pago de Recursos por:" per slip, keyed by the slip's first name. */
 function accountantTransfers(file: string): Map<string, number> {
@@ -77,14 +81,17 @@ describe.skipIf(!available)("NOURA 1–15 Nov 2026 vs the accountant (local clie
       PEOPLE.map((p) => [p, { lines: [], vales: [], productCredit: [], tips: [], servicesReceived: [] }])
     );
     for (const [date, file] of [...closings].sort()) {
+      const workbook = XLSX.read(readFileSync(file));
+      const args = { workbook, fileName: path.basename(file), barbers, paymentMethods: methods };
+      const first = planClosingImport({ ...args, decisions: DECISIONS[date] });
+      // What the admin answers in the import screen: these November files are
+      // named with the right date, and the fixed rates are the ones the
+      // accountant applied, so both blocking questions are confirmed.
       const plan = planClosingImport({
-        workbook: XLSX.read(readFileSync(file)),
-        fileName: path.basename(file),
-        barbers,
-        paymentMethods: methods,
-        decisions: DECISIONS[date],
+        ...args,
+        decisions: { ...DECISIONS[date], date: first.dateConflict ? date : undefined, confirmFixedRates: true },
       });
-      expect(isPlanReady(plan), `${date}: ${JSON.stringify(plan.unknownNames)}`).toBe(true);
+      expect(isPlanReady(plan), `${date}: ${JSON.stringify({ names: plan.unknownNames, date: plan.dateConflict })}`).toBe(true);
       for (const a of plan.activities) {
         inputs.get(a.barberId)!.lines.push({
           date,
