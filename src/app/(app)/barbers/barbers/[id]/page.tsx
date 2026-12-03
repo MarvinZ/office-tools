@@ -106,7 +106,7 @@ export default async function BarberDetailPage({ params }: { params: Promise<{ i
         <h2 className="text-sm font-semibold text-black dark:text-white">{t("barberDetail.sectionPayment")}</h2>
         <BarberPaymentEditor
           barberId={barber.id}
-          initial={{ idNumber: barber.idNumber, iban: barber.iban, aliases: barber.aliases }}
+          initial={{ idNumber: barber.idNumber, iban: barber.iban, bankName: barber.bankName, aliases: barber.aliases }}
         />
       </div>
 

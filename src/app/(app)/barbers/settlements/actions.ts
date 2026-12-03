@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { requireBarbersAccess } from "@/services/barbers/roles";
 import { requireTenant } from "@/services/tenants";
-import { closeFortnight, createCarryOver, deleteCarryOver, reopenFortnight } from "@/services/barbers/settlements";
+import { approveFortnight, closeFortnight, createCarryOver, deleteCarryOver, reopenFortnight } from "@/services/barbers/settlements";
+import { sendReceipts } from "@/services/barbers/receipt-email";
 import { auditBarbers } from "@/services/barbers/audit";
 import { parseFortnightKey } from "@/lib/barbers/settlement";
 import { BarbersError } from "@/lib/barbers/errors";
@@ -62,5 +63,26 @@ export async function undoCarryOverAction(period: string, barberId: string) {
       await auditBarbers(tenant.id, userId, "carryOver.deleted", { barberId, entityId: period, summary: { period, amount } });
     }
     revalidatePath("/barbers/settlements");
+  });
+}
+
+/** Approve a closed fortnight: receipts become final and can be emailed. */
+export async function approveFortnightAction(period: string) {
+  return barbersAction(async () => {
+    const [userId, tenant] = await Promise.all([requireAdmin(), requireTenant()]);
+    const version = await approveFortnight(tenant.id, userId, fortnightFrom(period));
+    await auditBarbers(tenant.id, userId, "fortnight.approved", { entityId: period, summary: { period, version } });
+    revalidatePath("/barbers/settlements");
+  });
+}
+
+/** Email each professional their receipt (only once closed and approved). */
+export async function sendReceiptsAction(period: string) {
+  return barbersAction(async () => {
+    const [userId, tenant] = await Promise.all([requireAdmin(), requireTenant()]);
+    const result = await sendReceipts(tenant, userId, fortnightFrom(period));
+    await auditBarbers(tenant.id, userId, "receipts.sent", { entityId: period, summary: { period, ...result } });
+    revalidatePath("/barbers/settlements");
+    return result;
   });
 }

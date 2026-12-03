@@ -21,6 +21,9 @@ export default function CloseShiftForm({ shiftId, lines }: { shiftId: string; li
   const [pending, startTransition] = useTransition();
   const [counts, setCounts] = useState<Record<string, string>>({});
   const [note, setNote] = useState("");
+  // Where the counted cash goes (Dec 2026): next shift, admin, or deposit.
+  const [handedOver, setHandedOver] = useState("");
+  const [handedTo, setHandedTo] = useState<"next_shift" | "admin" | "deposit">("next_shift");
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
 
@@ -35,7 +38,10 @@ export default function CloseShiftForm({ shiftId, lines }: { shiftId: string; li
       if (Number.isFinite(v)) counted = counted.plus(v);
       if (l.kind === "cash") cashDiff = cashDiff.plus(new Decimal(l.expected).minus(Number.isFinite(v) ? v : 0));
     }
-    return { expected: expected.toNumber(), counted: counted.toNumber(), difference: cashDiff.toNumber() };
+    const countedCash = lines
+      .filter((l) => l.kind === "cash")
+      .reduce((n, l) => (Number.isFinite(Number(counts[l.key])) ? n.plus(Number(counts[l.key])) : n), new Decimal(0));
+    return { expected: expected.toNumber(), counted: counted.toNumber(), difference: cashDiff.toNumber(), countedCash: countedCash.toNumber() };
   }, [lines, counts]);
 
   const complete = lines.every((l) => counts[l.key] !== undefined && counts[l.key].trim() !== "" && Number(counts[l.key]) >= 0);
@@ -51,10 +57,16 @@ export default function CloseShiftForm({ shiftId, lines }: { shiftId: string; li
       setConfirming(true);
       return;
     }
+    const handover = handedOver.trim() === "" ? preview.countedCash : Number(handedOver);
+    if (!Number.isFinite(handover) || handover < 0) {
+      setError(t("errorAmount"));
+      setConfirming(false);
+      return;
+    }
     const counted = Object.fromEntries(lines.map((l) => [l.key, Number(counts[l.key])]));
     startTransition(async () => {
       try {
-        await unwrap(closeShiftAction(shiftId, counted, note));
+        await unwrap(closeShiftAction(shiftId, counted, note, { amount: handover, to: handedTo }));
         router.refresh();
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
@@ -111,6 +123,38 @@ export default function CloseShiftForm({ shiftId, lines }: { shiftId: string; li
           <span className="text-xs text-zinc-500">{t("cashDifference")}</span>
           <p className={`font-semibold tabular-nums ${preview.difference > 0 ? "text-red-700 dark:text-red-400" : ""}`}>{complete ? diffLabel(preview.difference) : "—"}</p>
         </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+          {t("handedOver")}
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            inputMode="decimal"
+            value={handedOver}
+            placeholder={String(preview.countedCash)}
+            onChange={(e) => {
+              setConfirming(false);
+              setHandedOver(e.target.value);
+            }}
+            className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-right text-sm tabular-nums text-black outline-none focus:ring-2 focus:ring-black dark:border-zinc-700 dark:bg-zinc-900 dark:text-white dark:focus:ring-white"
+          />
+          <span className="font-normal text-zinc-500">{t("handedOverHint")}</span>
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+          {t("handedTo")}
+          <select
+            value={handedTo}
+            onChange={(e) => setHandedTo(e.target.value as typeof handedTo)}
+            className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-black outline-none focus:ring-2 focus:ring-black dark:border-zinc-700 dark:bg-zinc-900 dark:text-white dark:focus:ring-white"
+          >
+            <option value="next_shift">{t("handedToOption.next_shift")}</option>
+            <option value="admin">{t("handedToOption.admin")}</option>
+            <option value="deposit">{t("handedToOption.deposit")}</option>
+          </select>
+        </label>
       </div>
 
       <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-400">

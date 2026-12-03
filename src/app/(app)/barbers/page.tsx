@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { currentUser } from "@clerk/nextjs/server";
 import { requireTenant } from "@/services/tenants";
-import { listBarbersAtLocation } from "@/services/barbers/barbers";
+import { listBarbers, listBarbersAtLocation } from "@/services/barbers/barbers";
 import { listLocations } from "@/services/barbers/locations";
 import { listServices, getMostUsedServicesAtLocation } from "@/services/barbers/catalog";
 import { listPaymentMethods, ensureDefaultPaymentMethods } from "@/services/barbers/payment-methods";
@@ -84,6 +84,10 @@ export default async function BarbersLogPage({
     listProducts(tenant.id),
     getRegisterStatus(tenant.id, selectedLocation.id, today),
   ]);
+  // Who can receive a service on credit: every active person (professionals and staff).
+  const colleagues = (await listBarbers(tenant.id))
+    .filter((b) => b.status === "active")
+    .map((b) => ({ id: b.id, name: `${b.firstName} ${b.lastName}`.trim() }));
   const openShift = register.shifts[0] ?? null;
   const registerHref = `/barbers/register?locationId=${selectedLocation.id}`;
 
@@ -154,6 +158,7 @@ export default async function BarbersLogPage({
         effectiveRateMap={effectiveRateMap}
         initialActivities={todaysActivities}
         ivaRate={settings.ivaRate}
+        colleagues={colleagues}
         products={allProducts
           .filter((p) => p.status === "active")
           .map((p) => ({

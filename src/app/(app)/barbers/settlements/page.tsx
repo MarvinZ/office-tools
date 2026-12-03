@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getMyBarbersRole } from "@/services/barbers/roles";
 import { can } from "@/lib/barbers/permissions";
-import { AlertTriangle, ChevronLeft, ChevronRight, FileSpreadsheet, History, Lock, Printer, Settings } from "lucide-react";
+import { AlertTriangle, ChevronLeft, ChevronRight, FileArchive, FileSpreadsheet, History, Lock, Printer, Settings } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { getSettlementView, type BarberSettlementRow, type SettlementTotals } from "@/services/barbers/settlements";
 import { fortnightKey, fortnightOf, parseFortnightKey, shiftFortnight } from "@/lib/barbers/settlement";
@@ -131,6 +131,7 @@ export default async function SettlementsPage({
           <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-700 dark:bg-green-900/40 dark:text-green-300">
             <Lock size={12} />
             {closingStatus(t, closing)}
+            {closing.approvedAt && ` · ${t("settlements.approved")}`}
           </span>
         ) : (
           // Preliminar until first closed; Corregido once reopened (Brayan, Dec 2026).
@@ -149,6 +150,10 @@ export default async function SettlementsPage({
                 <Printer size={14} />
                 {t("settlements.printAll")}
               </Link>
+              <a href={`/barbers/settlements/receipts?${docQuery}`} className={btnCls}>
+                <FileArchive size={14} />
+                {t("settlements.receiptsZip")}
+              </a>
             </>
           )}
           {viewingOld ? (
@@ -157,7 +162,12 @@ export default async function SettlementsPage({
             </Link>
           ) : (
             isAdmin && (isClosed || canClose) && (
-              <ClosingControls period={key} closed={isClosed} checksOk={!checks || checksPass(checks)} />
+              <ClosingControls
+                period={key}
+                closed={isClosed}
+                checksOk={!checks || checksPass(checks)}
+                approved={!!closing?.approvedAt && !closing.reopenedAt}
+              />
             )
           )}
         </div>
@@ -216,6 +226,14 @@ export default async function SettlementsPage({
                         >
                           <Printer size={13} />
                         </Link>
+                        <a
+                          href={`/barbers/settlements/receipts?${docQuery}&barber=${r.barberId}`}
+                          aria-label={t("settlements.receiptOne", { name: r.barberName })}
+                          title={t("settlements.receiptOne", { name: r.barberName })}
+                          className="text-zinc-400 hover:text-black dark:hover:text-white"
+                        >
+                          <FileSpreadsheet size={13} />
+                        </a>
                       </span>
                       {r.shortfall > 0 && (
                         <span className="mt-0.5 block text-xs font-normal text-amber-600 dark:text-amber-400">

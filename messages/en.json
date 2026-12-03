@@ -1101,7 +1101,12 @@
       "totalToCharge": "Total to charge",
       "productCommission": "Product commission",
       "submitTicketButton": "{count, plural, =0 {Log} one {Log # line} other {Log # lines}}",
-      "ticketSaved": "Saved: {services, plural, one {# service} other {# services}} and {products, plural, one {# product} other {# products}}."
+      "ticketSaved": "Saved: {services, plural, one {# service} other {# services}} and {products, plural, one {# product} other {# products}}.",
+      "creditToColleague": "Service on credit for a colleague",
+      "notOnCredit": "No, the customer pays",
+      "creditFor": "On credit to {name}",
+      "creditToColleagueMethod": "Deducted from the receiver's settlement (no money into the register).",
+      "creditOnlyServices": "A service on credit for a colleague can't include products: record them separately."
     },
     "barbersPage": {
       "title": "Barbers",
@@ -1126,7 +1131,13 @@
       "fieldNotes": "Notes",
       "fieldLocations": "Assign to locations",
       "noLocations": "No active locations yet. Add one from the Locations tab first.",
-      "createBarber": "Create barber"
+      "createBarber": "Create barber",
+      "fieldKind": "Type",
+      "kindProfessional": "Professional (gets a settlement)",
+      "kindStaff": "Staff (cashier, admin)",
+      "kindHint": "Staff have no settlement: their vales and credits go to “Staff deductions”.",
+      "fieldSpecialty": "Specialty",
+      "specialtyPlaceholder": "Barber, stylist, manicurist…"
     },
     "barberDetail": {
       "sectionNotes": "Notes",
@@ -1408,14 +1419,23 @@
       "corrected": "Corrected (reopened)",
       "closedWithException": "Closed with a documented exception: {reason}",
       "exceptionReasonPrompt": "Some checks fail. To close anyway, write the reason (stored and shown with the closing):",
-      "closeWithException": "Close with exception"
+      "closeWithException": "Close with exception",
+      "approved": "Approved",
+      "approve": "Approve",
+      "confirmApprove": "Approve this fortnight? Receipts become final and can be sent.",
+      "sendReceipts": "Send receipts",
+      "confirmSendReceipts": "Email each professional their receipt?",
+      "receiptsSent": "Sent: {sent}. Failed: {failed}. No email: {noEmail}.",
+      "receiptsZip": "Receipts (ZIP)",
+      "receiptOne": "Excel receipt for {name}"
     },
     "paymentDetails": {
       "idNumber": "ID number (cédula)",
       "iban": "IBAN",
       "aliases": "Name aliases",
       "aliasesHint": "Other spellings used in the daily closing file, separated by commas.",
-      "errorSaveFailed": "Couldn't save payment details."
+      "errorSaveFailed": "Couldn't save payment details.",
+      "bankName": "Bank"
     },
     "settlementDoc": {
       "heading": "Individual settlement",
@@ -1579,7 +1599,11 @@
         "description": "Description",
         "amount": "Amount",
         "paidWith": "Paid with",
-        "decision": "Decision"
+        "decision": "Decision",
+        "kind": "Type",
+        "specialty": "Specialty",
+        "bankName": "Bank",
+        "applied": "Applied"
       },
       "actions": {
         "activity": {
@@ -1616,7 +1640,8 @@
         },
         "fortnight": {
           "closed": "Fortnight {period} closed (v{version}) · transfers {totalTransfer}",
-          "reopened": "Fortnight {period} reopened"
+          "reopened": "Fortnight {period} reopened",
+          "approved": "Fortnight {period} approved (v{version})"
         },
         "carryOver": {
           "created": "Carried {amount} from {period} to the next fortnight",
@@ -1652,6 +1677,12 @@
           "updated": "Expense changed {amount} · {description}",
           "deleted": "Expense deleted {amount} · {description} · {date}",
           "reviewed": "Expense reviewed {amount} · {description}"
+        },
+        "receipts": {
+          "sent": "Receipts for {period} sent: {sent} sent, {failed} failed, {noEmail} without email"
+        },
+        "staff": {
+          "deductionsApplied": "Staff deductions for {period}: {amount}"
         }
       }
     },
@@ -1921,7 +1952,12 @@
       "clientNameRequired": "Enter the client's name.",
       "closingChecksFailed": "Some checks fail. Fix them or close with a documented exception.",
       "shortfallNoteRequired": "Write a note for the decision.",
-      "ownShortfall": "You can't decide on the shortfall of a shift you worked."
+      "ownShortfall": "You can't decide on the shortfall of a shift you worked.",
+      "creditOnlyServices": "A service on credit for a colleague can't include products or a split payment.",
+      "creditToSelf": "A professional can't receive their own service on credit.",
+      "valeFromService": "This vale comes from a service on credit: void the service instead of deleting the vale.",
+      "closeBeforeApprove": "Close the fortnight first; then it can be approved.",
+      "receiptsNotApproved": "Receipts are only sent once the fortnight is closed and approved."
     },
     "tabGroupProducts": "Products",
     "tabGroupReports": "Cash & reports",
@@ -2065,7 +2101,22 @@
       },
       "commissionOutflow": "Product commissions",
       "toExpenses": "→ Expenses",
-      "cashDifference": "Cash difference"
+      "cashDifference": "Cash difference",
+      "handedOver": "Cash handed over",
+      "handedOverHint": "Empty = all the counted cash.",
+      "handedTo": "Handed to",
+      "handedToOption": {
+        "next_shift": "To the next shift",
+        "admin": "To the admin",
+        "deposit": "Bank deposit"
+      },
+      "receivedFrom": "Shift {n} on {date} ({name}) left {amount} for this shift.",
+      "receivedDifference": "Difference from what was received: {amount}",
+      "receivedDeclared": "Received from the previous shift",
+      "productsSold": "Products sold",
+      "voidedSales": "Voided invoices",
+      "dayReport": "Day closing",
+      "closingsReport": "Closings report"
     },
     "tabExpenses": "Expenses",
     "expenses": {
@@ -2248,6 +2299,166 @@
         "transfer": "Transfer",
         "shortfall": "Pending balance",
         "pendingBalance": "Pending balance (negative nets)"
+      }
+    },
+    "tabStaff": "Staff deductions",
+    "tabClosingsReport": "Closings report",
+    "receipt": {
+      "heading": "Individual settlement receipt",
+      "draft": "Draft (no number)",
+      "status": {
+        "preliminary": "Preliminary",
+        "corrected": "Corrected",
+        "closed": "Closed",
+        "approved": "Approved",
+        "superseded": "Superseded"
+      },
+      "field": {
+        "number": "Number",
+        "status": "Status",
+        "period": "Period",
+        "name": "Name",
+        "idNumber": "ID number",
+        "specialty": "Specialty",
+        "bank": "Bank",
+        "iban": "IBAN account",
+        "ivaTreatment": "IVA treatment",
+        "services": "Services",
+        "days": "Days worked"
+      },
+      "card": {
+        "title": "Card terminal fee",
+        "base": "Card base",
+        "rate": "Rate",
+        "amount": "Amount"
+      },
+      "sections": {
+        "servicesReceived": "Services received from colleagues",
+        "productCredit": "Products on credit",
+        "vales": "Vales",
+        "total": "Total"
+      },
+      "iva": {
+        "paid": "Pays IVA (invoiced)",
+        "informative": "Informative IVA (not invoiced)",
+        "special": "Special: part invoiced with IVA, part outside the invoice"
+      },
+      "notApprovedWarning": "This fortnight is closed but not approved yet: receipts are final only after it's approved.",
+      "email": {
+        "subject": "{business} · settlement receipt {period}",
+        "greeting": "Hi {name},",
+        "body": "Attached is your settlement receipt for {period} (no. {number}).",
+        "transfer": "Total to transfer: {amount}",
+        "invoiceTo": "Please send the electronic invoice to {email}."
+      }
+    },
+    "staff": {
+      "title": "Staff deductions",
+      "subtitle": "Cashiers and admin staff: vales, products and services on credit, and shortfalls an admin decided to charge. No commission or IVA; applied to their pay outside the system.",
+      "prev": "Previous fortnight",
+      "next": "Next fortnight",
+      "empty": "No staff member has deductions this fortnight.",
+      "appliedOn": "Applied {when} · {amount}",
+      "pending": "Not applied yet",
+      "date": "Date",
+      "concept": "Concept",
+      "detail": "Detail",
+      "amount": "Amount",
+      "kinds": {
+        "vale": "Vale",
+        "serviceReceived": "Service received",
+        "productCredit": "Product on credit",
+        "shortfall": "Register shortfall"
+      },
+      "footnote": "To list someone here, mark them as “Staff” on their profile (Team). Staff don't appear in the professionals' settlements.",
+      "applyNotePrompt": "Note (optional), e.g. which payroll it was deducted in:",
+      "undoConfirm": "Mark these deductions as pending again?",
+      "undo": "Undo",
+      "markApplied": "Mark as applied"
+    },
+    "shiftReport": {
+      "reportTitle": "Consolidated closings report",
+      "dayTitle": "Consolidated closing for {date}",
+      "backToRegister": "← Register",
+      "date": "Date",
+      "from": "From",
+      "to": "To",
+      "location": "Location",
+      "chooseLocation": "Choose a location",
+      "show": "Show",
+      "excel": "Download Excel",
+      "dayTotal": "Day total",
+      "shiftN": "Shift {n}",
+      "shift": "Shift",
+      "shifts": "Shifts",
+      "shiftCount": "{count, plural, =0 {no shifts} =1 {1 shift} other {# shifts}}",
+      "cashier": "Cashier",
+      "status": "Status",
+      "method": "Method",
+      "open": "open",
+      "closed": "closed",
+      "total": "Total",
+      "missing": "{amount} short",
+      "extra": "{amount} over",
+      "balanced": "Balanced",
+      "noShifts": "No register shifts in this period.",
+      "footnote": "Credit, card and SINPE sales don't go into the cash. Net cash = cash sales − vales − expenses − other outflows. The difference is cash only (expected − counted).",
+      "signCashier": "Cashier's signature",
+      "signReviewer": "Reviewed by",
+      "voidedCount": "Voided invoices (count)",
+      "handedTo": "Handed to",
+      "allLocations": "All locations",
+      "allCashiers": "All cashiers",
+      "allShifts": "All shifts",
+      "allMethods": "All methods",
+      "allStatuses": "All statuses",
+      "statusFilter": {
+        "open": "Open",
+        "closed": "Closed",
+        "withDifference": "With a difference"
+      },
+      "preset": {
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "week": "This week",
+        "month": "This month",
+        "firstHalf": "1–15",
+        "secondHalf": "16–end of month"
+      },
+      "availableForDeposit": "Available for deposit",
+      "depositFootnote": "Available for deposit = cash from closed shifts handed to the admin or deposited.",
+      "byShift": "By shift",
+      "byCashier": "By cashier",
+      "warningsTitle": "{count, plural, =1 {1 warning} other {# warnings}}",
+      "warningMissing": "{date} · {location}: no register shift at all",
+      "warningOpen": "{date} · {location}: Shift {n} by {name} is still open (closing pending)",
+      "sheetDay": "Day closing",
+      "sheetShifts": "Shifts",
+      "sheetCashiers": "By cashier",
+      "sheetWarnings": "Warnings",
+      "conceptHeader": "Concept",
+      "concept": {
+        "totalSales": "Total sales",
+        "cash": "Cash",
+        "sinpe": "SINPE / transfer",
+        "card": "Card",
+        "other": "Other methods",
+        "productsSold": "Products sold",
+        "servicesOnCredit": "Services on credit (colleagues)",
+        "voidedAmount": "Voided invoices",
+        "vales": "Vales",
+        "expenses": "Register expenses",
+        "otherOutflows": "Other outflows (commissions)",
+        "netCash": "Net cash generated",
+        "expectedCash": "Expected cash",
+        "countedCash": "Counted cash",
+        "difference": "Cash difference",
+        "handedOver": "Cash handed over"
+      },
+      "handedToOption": {
+        "next_shift": "To the next shift",
+        "admin": "To the admin",
+        "deposit": "Bank deposit"
       }
     }
   },

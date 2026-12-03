@@ -119,6 +119,8 @@ export type BarberSettlement = {
   grossCharged: number; // Σ priceCharged, IVA included
   serviceIncome: number; // "Total de ingresos por servicios antes del IVA"
   addition: number;
+  /** Services paid by card that carry the fee (price or base, per settings): the receipt shows base × rate. */
+  cardBase: number;
   cardFee: number;
   maintenance: number;
   productCredit: number;
@@ -184,6 +186,7 @@ export function computeBarberSettlement(
   let grossCharged = ZERO;
   let serviceIncome = ZERO;
   let cardFee = ZERO;
+  let cardBase = ZERO;
   const days = new Set<string>();
   const rates = new Map<string, { rate: Decimal; count: number; gross: Decimal; income: Decimal }>();
 
@@ -196,6 +199,7 @@ export function computeBarberSettlement(
     if ((line.kind ?? "service") === "service") {
       const feeBase = settings.cardFeeOnGross ? new Decimal(line.priceCharged) : base;
       cardFee = cardFee.plus(feeBase.times(line.paymentMethodFeeRate));
+      if (new Decimal(line.paymentMethodFeeRate).gt(0)) cardBase = cardBase.plus(feeBase);
     }
     // Courtesies and redos count too: a day with any registered service (§6.6).
     days.add(line.date);
@@ -266,6 +270,7 @@ export function computeBarberSettlement(
     grossCharged: cents(grossCharged),
     serviceIncome: cents(serviceIncome),
     addition: cents(addition),
+    cardBase: cents(cardBase),
     cardFee: cents(cardFee),
     maintenance: cents(maintenance),
     productCredit: cents(productCredit),

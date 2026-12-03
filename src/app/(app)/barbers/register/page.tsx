@@ -4,7 +4,7 @@ import { AlertTriangle } from "lucide-react";
 import { canUseLocation, requireBarbersPage } from "@/services/barbers/roles";
 import { listLocations } from "@/services/barbers/locations";
 import { listBarbers } from "@/services/barbers/barbers";
-import { getRegisterStatus, getSalesOutsideShifts, getShiftView, listShifts } from "@/services/barbers/cash-register";
+import { getRegisterStatus, getSalesOutsideShifts, getShiftView, listShifts, pendingHandover } from "@/services/barbers/cash-register";
 import { can, PAGE_AREAS } from "@/lib/barbers/permissions";
 import { fmtDay, todayBusinessDate } from "@/lib/barbers/dates";
 import { fmtColones } from "@/lib/barbers/currency";
@@ -54,11 +54,12 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   const today = todayBusinessDate();
   let from = today;
   for (let i = 0; i < 13; i++) from = previousDay(from);
-  const [status, history, outside, barbers] = await Promise.all([
+  const [status, history, outside, barbers, received] = await Promise.all([
     getRegisterStatus(me.tenant.id, location.id, today),
     listShifts(me.tenant.id, location.id, from, today),
     getSalesOutsideShifts(me.tenant.id, location.id, today),
     listBarbers(me.tenant.id),
+    pendingHandover(me.tenant.id, location.id, today),
   ]);
   const open = status.shifts[0] ?? null;
   const view = open ? await getShiftView(me.tenant.id, open.id, today) : null;
@@ -77,7 +78,19 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
           <h1 className="text-2xl font-semibold text-black dark:text-white">{t("title")}</h1>
           <p className="mt-1 text-sm text-zinc-500">{t("subtitle")}</p>
         </div>
-        <LocationGate locations={activeLocations} current={location} compact />
+        <div className="flex flex-col items-end gap-2">
+          <LocationGate locations={activeLocations} current={location} compact />
+          <div className="flex gap-3 text-xs">
+            <Link href={`/barbers/register/day?locationId=${location.id}&date=${today}`} className="text-zinc-500 underline hover:text-black dark:hover:text-white">
+              {t("dayReport")}
+            </Link>
+            {can(me.role, "view") && (
+              <Link href="/barbers/closings-report" className="text-zinc-500 underline hover:text-black dark:hover:text-white">
+                {t("closingsReport")}
+              </Link>
+            )}
+          </div>
+        </div>
       </div>
 
       {outside.count > 0 && (
@@ -95,7 +108,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
           <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-300">{t("closedBody")}</p>
           {canOperate && (
             <div className="mt-4">
-              <OpenShiftForm locationId={location.id} nextShift={nextShift} />
+              <OpenShiftForm locationId={location.id} nextShift={nextShift} received={received} />
             </div>
           )}
         </section>

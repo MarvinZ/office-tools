@@ -28,7 +28,9 @@ import {
   Coins,
   Receipt,
   Contact,
+  UserMinus,
   type LucideIcon,
+  ClipboardList,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -68,8 +70,10 @@ const NAV: NavEntry[] = [
     labelKey: "tabGroupReports",
     icon: PieChart,
     items: [
+      { href: "/barbers/closings-report", labelKey: "tabClosingsReport", icon: ClipboardList },
       { href: "/barbers/cash", labelKey: "tabCash", icon: Coins },
       { href: "/barbers/expenses", labelKey: "tabExpenses", icon: Receipt },
+      { href: "/barbers/staff", labelKey: "tabStaff", icon: UserMinus },
       { href: "/barbers/reports", labelKey: "tabReports", icon: BarChart3 },
     ],
   },

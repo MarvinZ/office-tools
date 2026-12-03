@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, isNull, lte, max, ne } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, lte, max, ne, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import Decimal from "decimal.js";
 import { db } from "@/db";
@@ -21,6 +21,8 @@ import { getClosingChecks } from "./closing-checks";
 
 /** The service a warranty redo points at (self-join of barber_activities). */
 const originalActivity = alias(barberActivities, "original_activity");
+/** The service line a service-on-credit deduction pays for. */
+const serviceOnCredit = alias(barberActivities, "service_on_credit");
 
 export type BarberSettlementRow = BarberSettlement & {
   barberId: string;
@@ -111,7 +113,16 @@ export async function getFortnightSettlements(
     db
       .select({ barberId: barberVouchers.barberId, amount: barberVouchers.amount, category: barberVouchers.category })
       .from(barberVouchers)
-      .where(and(eq(barberVouchers.tenantId, tenantId), gte(barberVouchers.issuedDate, from), lte(barberVouchers.issuedDate, to))),
+      // A service on credit is deducted only while its service line stands: voiding it drops both (Dec 2026).
+      .leftJoin(serviceOnCredit, eq(serviceOnCredit.id, barberVouchers.activityId))
+      .where(
+        and(
+          eq(barberVouchers.tenantId, tenantId),
+          gte(barberVouchers.issuedDate, from),
+          lte(barberVouchers.issuedDate, to),
+          or(isNull(barberVouchers.activityId), ne(serviceOnCredit.status, "voided"))
+        )
+      ),
     db
       .select({ barberId: productSales.barberId, amount: productSales.totalAmount })
       .from(productSales)
@@ -154,7 +165,10 @@ export async function getFortnightSettlements(
   for (const t of tipRows) inputFor(t.barberId).tips.push(t.amount);
   for (const c of carryOverRows) inputFor(c.barberId).carryOver = c.amount;
 
+  // Staff (cashiers, admin people) aren't settled as professionals: their
+  // deductions go to the staff deductions account (services/barbers/staff-deductions).
   const rows: BarberSettlementRow[] = barberRows
+    .filter((b) => b.kind !== "staff")
     .filter((b) => b.status === "active" || inputs.has(b.id))
     .map((b) => ({
       barberId: b.id,
@@ -197,6 +211,9 @@ export type FortnightClosingInfo = {
   checks: ClosingCheck[] | null;
   /** Why it was closed although a check failed (a documented exception). */
   exceptionReason: string | null;
+  /** Approved after closing: receipts are final and can be emailed. */
+  approvedAt: Date | null;
+  approvedBy: string | null;
 };
 
 export type ClosingVersion = FortnightClosingInfo & { totalTransfer: number };
@@ -237,6 +254,7 @@ function readSnapshot(raw: unknown): FortnightSettlements {
       servicesReceived: r.servicesReceived ?? 0,
       nonInvoiced: r.nonInvoiced ?? 0,
       netBillable: r.netBillable ?? Math.max(0, r.net),
+      cardBase: r.cardBase ?? 0,
       shortfallToSalary: r.shortfallToSalary ?? false,
       byRate: r.byRate ?? [],
     })),
@@ -295,6 +313,8 @@ function closingInfo(row: typeof barberFortnightClosings.$inferSelect): Fortnigh
     reopenReason: row.reopenReason,
     checks: (row.checks as ClosingCheck[] | null) ?? null,
     exceptionReason: row.exceptionReason,
+    approvedAt: row.approvedAt,
+    approvedBy: row.approvedBy,
   };
 }
 
@@ -417,6 +437,28 @@ export async function reopenFortnight(
   return row?.version ?? null;
 }
 
+/**
+ * Approve the current closing (NOURA, Dec 2026: Preliminar → Corregido →
+ * Cerrado → Aprobado). Receipts become final and can be emailed. Reopening
+ * supersedes the closing, approval included.
+ */
+export async function approveFortnight(tenantId: string, approvedBy: string, fortnight: Fortnight): Promise<number> {
+  const [row] = await db
+    .update(barberFortnightClosings)
+    .set({ approvedAt: new Date(), approvedBy })
+    .where(
+      and(
+        eq(barberFortnightClosings.tenantId, tenantId),
+        eq(barberFortnightClosings.period, fortnightKey(fortnight)),
+        isNull(barberFortnightClosings.reopenedAt),
+        isNull(barberFortnightClosings.approvedAt)
+      )
+    )
+    .returning({ version: barberFortnightClosings.version });
+  if (!row) throw new BarbersError("closeBeforeApprove");
+  return row.version;
+}
+
 // ── Carry-over (spec §8.1, §8.5) ─────────────────────────────────────────────
 
 /**
@@ -478,7 +520,13 @@ export async function deleteCarryOver(tenantId: string, fortnight: Fortnight, ba
 
 // ── Documents (print / Excel) ────────────────────────────────────────────────
 
-export type SettlementDocumentRow = BarberSettlementRow & { idNumber: string | null; iban: string | null };
+export type SettlementDocumentRow = BarberSettlementRow & {
+  idNumber: string | null;
+  iban: string | null;
+  bankName: string | null;
+  specialty: string | null;
+  email: string | null;
+};
 
 /**
  * The settlement view plus each barber's current payment details. Payment
@@ -492,7 +540,10 @@ export async function getSettlementDocuments(
 ): Promise<SettlementView & { documents: SettlementDocumentRow[] }> {
   const [view, details] = await Promise.all([
     getSettlementView(tenantId, fortnight, version),
-    db.select({ id: barbers.id, idNumber: barbers.idNumber, iban: barbers.iban }).from(barbers).where(eq(barbers.tenantId, tenantId)),
+    db
+      .select({ id: barbers.id, idNumber: barbers.idNumber, iban: barbers.iban, bankName: barbers.bankName, specialty: barbers.specialty, email: barbers.email })
+      .from(barbers)
+      .where(eq(barbers.tenantId, tenantId)),
   ]);
   const byId = new Map(details.map((d) => [d.id, d]));
   return {
@@ -501,6 +552,9 @@ export async function getSettlementDocuments(
       ...r,
       idNumber: byId.get(r.barberId)?.idNumber ?? null,
       iban: byId.get(r.barberId)?.iban ?? null,
+      bankName: byId.get(r.barberId)?.bankName ?? null,
+      specialty: byId.get(r.barberId)?.specialty ?? null,
+      email: byId.get(r.barberId)?.email ?? null,
     })),
   };
 }

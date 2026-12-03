@@ -110,6 +110,9 @@ export async function openShift(
     .select({ last: max(barberCashShifts.shiftNumber) })
     .from(barberCashShifts)
     .where(and(eq(barberCashShifts.tenantId, tenantId), eq(barberCashShifts.locationId, locationId), eq(barberCashShifts.businessDate, today)));
+  // Handover: cash the previous shift (today's, or last night's) handed to the
+  // next shift is what this one receives; record it and the difference (Dec 2026).
+  const handover = await pendingHandover(tenantId, locationId, today);
 
   // The unique indexes make a double click (or two people at once) insert nothing.
   const [row] = await db
@@ -123,11 +126,44 @@ export async function openShift(
       cashierUserId: user.id,
       cashierName: user.name,
       openingCash: String(openingCash),
+      ...(handover
+        ? {
+            receivedFromShiftId: handover.shiftId,
+            receivedExpected: String(handover.amount),
+            handoverDifference: String(new Decimal(handover.amount).minus(openingCash).toDecimalPlaces(2).toNumber()),
+          }
+        : {}),
     })
     .onConflictDoNothing()
     .returning();
   if (!row) throw new BarbersError("registerAlreadyOpen");
   return row;
+}
+
+/**
+ * The cash the location's latest shift (up to `date`, so last night's counts)
+ * handed to the next shift, if that shift is closed and nobody has opened
+ * after it yet: a later shift would itself be the latest one.
+ */
+export async function pendingHandover(
+  tenantId: string,
+  locationId: string,
+  date: string
+): Promise<{ shiftId: string; businessDate: string; shiftNumber: number; cashierName: string; amount: number } | null> {
+  const [prev] = await db
+    .select()
+    .from(barberCashShifts)
+    .where(
+      and(
+        eq(barberCashShifts.tenantId, tenantId),
+        eq(barberCashShifts.locationId, locationId),
+        lte(barberCashShifts.businessDate, date)
+      )
+    )
+    .orderBy(desc(barberCashShifts.businessDate), desc(barberCashShifts.shiftNumber))
+    .limit(1);
+  if (!prev || prev.status !== "closed" || prev.handedTo !== "next_shift" || prev.handedOver == null) return null;
+  return { shiftId: prev.id, businessDate: prev.businessDate, shiftNumber: prev.shiftNumber, cashierName: prev.cashierName, amount: Number(prev.handedOver) };
 }
 
 // ── Outflows ─────────────────────────────────────────────────────────────────
@@ -359,9 +395,13 @@ export async function closeShift(
   userId: string,
   shiftId: string,
   counted: Record<string, number>,
-  note?: string | null
+  note?: string | null,
+  handover?: { amount: number; to: "next_shift" | "admin" | "deposit" } | null
 ): Promise<{ shift: ShiftRow; closing: ShiftClosing }> {
   const shift = await requireOpenShift(tenantId, shiftId);
+  if (handover && (!Number.isFinite(handover.amount) || handover.amount < 0 || !["next_shift", "admin", "deposit"].includes(handover.to))) {
+    throw new BarbersError("invalidInput");
+  }
   for (const v of Object.values(counted)) {
     if (!Number.isFinite(v) || v < 0) throw new BarbersError("amountPositive");
   }
@@ -390,6 +430,8 @@ export async function closeShift(
       countedTotal: String(closing.countedTotal),
       difference: String(closing.difference),
       note: note?.trim() || null,
+      handedOver: handover ? String(handover.amount) : null,
+      handedTo: handover?.to ?? null,
     })
     .where(and(eq(barberCashShifts.tenantId, tenantId), eq(barberCashShifts.id, shiftId), eq(barberCashShifts.status, "open")))
     .returning();
@@ -545,4 +587,133 @@ export async function payCommissionsFromRegister(
     updated,
   ]);
   return { count: sales.length, amount, shift };
+}
+
+// ── Shift summaries (daily consolidated and closings report, Dec 2026) ──────
+
+export type ShiftSummary = {
+  id: string;
+  locationId: string;
+  locationName: string;
+  businessDate: string;
+  shiftNumber: number;
+  cashierName: string;
+  status: string; // open | closed
+  openedAt: Date;
+  closedAt: Date | null;
+  /** All valid sales whatever the method (split tickets counted once). */
+  totalSales: number;
+  cash: number;
+  card: number;
+  sinpe: number; // SINPE and transfers
+  other: number;
+  servicesOnCredit: number; // credit-method sales: services charged to a colleague
+  productsSold: number; // products sold to customers in the shift
+  voidedCount: number;
+  voidedAmount: number;
+  vales: number;
+  expenses: number;
+  otherOutflows: number; // e.g. product commissions paid in cash
+  openingCash: number;
+  /** Cash sales − cash taken out. */
+  netCash: number;
+  expectedCash: number;
+  countedCash: number | null;
+  handedOver: number | null;
+  handedTo: string | null;
+  receivedExpected: number | null;
+  handoverDifference: number | null;
+  /** Cash difference, expected − counted (> 0 shortfall); null while open. */
+  difference: number | null;
+};
+
+/** Shifts in a date range (optionally one location), with their summaries. */
+export async function listShiftSummaries(
+  tenantId: string,
+  filter: { from: string; to: string; locationIds?: string[] | null }
+): Promise<ShiftSummary[]> {
+  const conds = [
+    eq(barberCashShifts.tenantId, tenantId),
+    gte(barberCashShifts.businessDate, filter.from),
+    lte(barberCashShifts.businessDate, filter.to),
+  ];
+  if (filter.locationIds) {
+    if (filter.locationIds.length === 0) return [];
+    conds.push(inArray(barberCashShifts.locationId, filter.locationIds));
+  }
+  const shifts = await db
+    .select({ s: barberCashShifts, locationName: locations.name })
+    .from(barberCashShifts)
+    .innerJoin(locations, eq(locations.id, barberCashShifts.locationId))
+    .where(and(...conds))
+    .orderBy(barberCashShifts.businessDate, barberCashShifts.shiftNumber);
+  if (shifts.length === 0) return [];
+  const ids = shifts.map((x) => x.s.id);
+
+  const [products, voided, outflows] = await Promise.all([
+    db
+      .select({ shiftId: productCustomerSales.cashShiftId, total: sql<string>`coalesce(sum(${productCustomerSales.total}), 0)` })
+      .from(productCustomerSales)
+      .where(and(eq(productCustomerSales.tenantId, tenantId), inArray(productCustomerSales.cashShiftId, ids)))
+      .groupBy(productCustomerSales.cashShiftId),
+    db
+      .select({ shiftId: barberActivities.cashShiftId, n: sql<string>`count(*)`, total: sql<string>`coalesce(sum(${barberActivities.priceCharged}), 0)` })
+      .from(barberActivities)
+      .where(and(eq(barberActivities.tenantId, tenantId), inArray(barberActivities.cashShiftId, ids), eq(barberActivities.status, "voided")))
+      .groupBy(barberActivities.cashShiftId),
+    db
+      .select({ shiftId: barberCashOutflows.shiftId, kind: barberCashOutflows.kind, voucherId: barberCashOutflows.voucherId, amount: barberCashOutflows.amount })
+      .from(barberCashOutflows)
+      .where(and(eq(barberCashOutflows.tenantId, tenantId), inArray(barberCashOutflows.shiftId, ids))),
+  ]);
+  const productsBy = new Map(products.map((p) => [p.shiftId, Number(p.total)]));
+  const voidedBy = new Map(voided.map((v) => [v.shiftId, { n: Number(v.n), total: Number(v.total) }]));
+
+  const out: ShiftSummary[] = [];
+  for (const { s, locationName } of shifts) {
+    // Closed: the frozen closing; open: live figures.
+    const closing = s.status === "closed" && s.closing ? (s.closing as ShiftClosing) : (await getShiftView(tenantId, s.id))!.closing;
+    const byKind = { cash: 0, card: 0, sinpe: 0, credit: 0, other: 0 };
+    for (const l of closing.lines) byKind[l.kind] = new Decimal(byKind[l.kind]).plus(l.sales).toNumber();
+    const mine = outflows.filter((o) => o.shiftId === s.id);
+    const sumKind = (k: string) =>
+      mine.filter((o) => (o.kind === "commission" ? "commission" : o.voucherId ? "vale" : "expense") === k).reduce((n, o) => n.plus(o.amount), new Decimal(0)).toNumber();
+    const vales = sumKind("vale");
+    const expenses = sumKind("expense");
+    const otherOutflows = sumKind("commission");
+    const cashLines = closing.lines.filter((l) => l.kind === "cash");
+    out.push({
+      id: s.id,
+      locationId: s.locationId,
+      locationName,
+      businessDate: s.businessDate,
+      shiftNumber: s.shiftNumber,
+      cashierName: s.cashierName,
+      status: s.status,
+      openedAt: s.openedAt,
+      closedAt: s.closedAt,
+      totalSales: closing.lines.reduce((n, l) => n.plus(l.sales), new Decimal(0)).toNumber(),
+      cash: byKind.cash,
+      card: byKind.card,
+      sinpe: byKind.sinpe,
+      other: byKind.other,
+      servicesOnCredit: byKind.credit,
+      productsSold: productsBy.get(s.id) ?? 0,
+      voidedCount: voidedBy.get(s.id)?.n ?? 0,
+      voidedAmount: voidedBy.get(s.id)?.total ?? 0,
+      vales,
+      expenses,
+      otherOutflows,
+      openingCash: Number(s.openingCash),
+      netCash: new Decimal(byKind.cash).minus(vales).minus(expenses).minus(otherOutflows).toNumber(),
+      expectedCash: cashLines.reduce((n, l) => n.plus(l.expected), new Decimal(0)).toNumber(),
+      countedCash: s.status === "closed" ? cashLines.reduce((n, l) => n.plus(l.counted ?? 0), new Decimal(0)).toNumber() : null,
+      handedOver: s.handedOver != null ? Number(s.handedOver) : null,
+      handedTo: s.handedTo,
+      receivedExpected: s.receivedExpected != null ? Number(s.receivedExpected) : null,
+      handoverDifference: s.handoverDifference != null ? Number(s.handoverDifference) : null,
+      difference: s.status === "closed" ? Number(s.difference ?? 0) : null,
+    });
+  }
+  return out;
 }

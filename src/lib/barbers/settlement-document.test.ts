@@ -1,10 +1,17 @@
 import { describe, expect, it } from "vitest";
 import * as XLSX from "xlsx";
-import { buildSettlementWorkbook, settlementDocLines, type WorkbookBarber, type WorkbookLabels } from "./settlement-document";
+import {
+  buildReceiptWorkbook,
+  buildSettlementWorkbook,
+  settlementDocLines,
+  type ReceiptLabels,
+  type WorkbookBarber,
+  type WorkbookLabels,
+} from "./settlement-document";
 import type { BarberSettlement } from "./settlement";
 
 const ZERO: BarberSettlement = {
-  serviceCount: 0, daysWorked: 0, grossCharged: 0, serviceIncome: 0, addition: 0, cardFee: 0, maintenance: 0,
+  serviceCount: 0, daysWorked: 0, grossCharged: 0, serviceIncome: 0, addition: 0, cardBase: 0, cardFee: 0, maintenance: 0,
   productCredit: 0, vales: 0, carryOver: 0, warrantyClawback: 0, servicesReceived: 0, totalExpenses: 0, net: 0, netBillable: 0, ivaBase: 0, iva: 0, ivaPaid: 0, ivaInformative: false,
   invoice: 0, nonInvoiced: 0, tips: 0, transfer: 0, shortfall: 0, shortfallToSalary: false, byRate: [],
 };
@@ -56,7 +63,7 @@ describe("settlementDocLines", () => {
 });
 
 describe("buildSettlementWorkbook", () => {
-  const totals = { serviceCount: 0, serviceIncome: 0, addition: 0, cardFee: 0, maintenance: 0, productCredit: 0,
+  const totals = { serviceCount: 0, serviceIncome: 0, addition: 0, cardBase: 0, cardFee: 0, maintenance: 0, productCredit: 0,
     vales: 0, carryOver: 0, warrantyClawback: 0, servicesReceived: 0, net: 0, netBillable: 0, nonInvoiced: 0, iva: 0, invoice: 0, tips: 0,
     transfer: 0, shortfall: 0 };
 
@@ -92,5 +99,72 @@ describe("buildSettlementWorkbook", () => {
     );
     const rows = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets.Transfers, { header: 1 });
     expect(rows.slice(3)).toEqual([["Ana", "", "", 50], ["Total", "", "", 50]]);
+  });
+});
+
+describe("buildReceiptWorkbook", () => {
+  const rl: ReceiptLabels = {
+    business: "NOURA",
+    heading: "Receipt",
+    period: "16–30 Nov",
+    status: "Approved",
+    draft: "Draft",
+    field: (k) => `f:${k}`,
+    ivaTreatment: "Pays IVA",
+    line: (k) => k,
+    card: { title: "Card", base: "Base", rate: "Rate", amount: "Fee" },
+    sections: { servicesReceived: "Received", productCredit: "Products", vales: "Vales", total: "Total" },
+    fmtDay: (d) => d,
+    footer: ["bye"],
+  };
+
+  it("shows number, bank data, card base × rate and every deduction line by line", () => {
+    const wb = buildReceiptWorkbook(
+      {
+        ...ZERO,
+        serviceCount: 12,
+        daysWorked: 5,
+        cardBase: 100000,
+        cardFee: 6500,
+        servicesReceived: 7000,
+        transfer: 50000,
+        barberName: "Ana Mora",
+        idNumber: "1-1111-1111",
+        iban: "CR00",
+        bankName: "BN",
+        specialty: "Estilista",
+        number: "NOURA-2026-11-2-001 v1",
+        cardRate: 0.065,
+        servicesReceivedItems: [
+          { date: "2026-11-20", description: "Corte · Luis", amount: 5000 },
+          { date: "2026-11-21", description: "Barba · Luis", amount: 2000 },
+        ],
+        productCreditItems: [],
+        valeItems: [],
+      },
+      rl
+    );
+    const rows = XLSX.utils.sheet_to_json<(string | number)[]>(wb.Sheets[wb.SheetNames[0]], { header: 1, blankrows: true });
+    const find = (label: string) => rows.find((r) => r[0] === label);
+    expect(find("f:number")?.[1]).toBe("NOURA-2026-11-2-001 v1");
+    expect(find("f:bank")?.[1]).toBe("BN");
+    expect(find("f:services")?.[1]).toBe(12);
+    expect(find("Base")?.[1]).toBe(100000);
+    expect(find("Rate")?.[1]).toBe("6.5%");
+    expect(rows.some((r) => r[0] === "Received")).toBe(true);
+    expect(rows.filter((r) => r[1] === "Corte · Luis" || r[1] === "Barba · Luis")).toHaveLength(2);
+    expect(rows.find((r) => r[0] === "Total")?.[2]).toBe(7000);
+    expect(rows.some((r) => r[0] === "Products" || r[0] === "Vales")).toBe(false); // empty sections omitted
+    expect(rows.at(-1)?.[0]).toBe("bye");
+  });
+
+  it("shows the draft label while there is no number", () => {
+    const wb = buildReceiptWorkbook(
+      { ...ZERO, barberName: "X", idNumber: null, iban: null, bankName: null, specialty: null, number: null, cardRate: null, servicesReceivedItems: [], productCreditItems: [], valeItems: [] },
+      rl
+    );
+    const rows = XLSX.utils.sheet_to_json<(string | number)[]>(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+    expect(rows.find((r) => r[0] === "f:number")?.[1]).toBe("Draft");
+    expect(rows.find((r) => r[0] === "Rate")?.[1]).toBe("—");
   });
 });

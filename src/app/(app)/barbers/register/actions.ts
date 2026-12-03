@@ -69,10 +69,15 @@ export async function deleteOutflowAction(shiftId: string, outflowId: string) {
   });
 }
 
-export async function closeShiftAction(shiftId: string, counted: Record<string, number>, note?: string) {
+export async function closeShiftAction(
+  shiftId: string,
+  counted: Record<string, number>,
+  note?: string,
+  handover?: { amount: number; to: "next_shift" | "admin" | "deposit" } | null
+) {
   return barbersAction(async () => {
     const { me } = await requireShiftAccess(shiftId);
-    const { shift, closing } = await closeShift(me.tenant.id, me.userId, shiftId, counted, note);
+    const { shift, closing } = await closeShift(me.tenant.id, me.userId, shiftId, counted, note, handover);
     await auditBarbers(me.tenant.id, me.userId, "cash.closed", {
       entityId: shift.id,
       summary: {
@@ -82,6 +87,8 @@ export async function closeShiftAction(shiftId: string, counted: Record<string, 
         expected: closing.expectedTotal,
         counted: closing.countedTotal,
         difference: closing.difference,
+        handedOver: handover?.amount ?? null,
+        handedTo: handover?.to ?? null,
       },
       reason: shift.note,
     });

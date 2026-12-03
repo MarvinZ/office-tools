@@ -691,6 +691,13 @@ export const barbers = pgTable("barbers", {
   // ── Payment details. Personal data: only ever shown to this tenant.
   idNumber: text("id_number"), // cédula
   iban: text("iban"), // bank account the settlement transfer goes to
+  bankName: text("bank_name"), // shown on the receipt with the IBAN
+  specialty: text("specialty"), // "Barbero", "Estilista"… shown on the receipt
+  // "professional": paid by settlement. "staff" (cashiers, admin people):
+  // no commission or IVA; their vales, products and services on credit and
+  // charged shortfalls go to a deductions account applied to their pay
+  // outside the system (NOURA, Dec 2026).
+  kind: text("kind").notNull().default("professional"),
   // Other spellings of the name as cashiers write it in the daily closing
   // file ("Bryan", "Lesli"), matched exactly by the importer.
   aliases: text("aliases").array().notNull().default([]),
@@ -764,6 +771,9 @@ export const barberFortnightClosings = pgTable("barber_fortnight_closings", {
   // and the documented reason when an admin closed despite a failing one.
   checks: jsonb("checks"),
   exceptionReason: text("exception_reason"),
+  // Approved after closing: receipts are final and can be emailed (NOURA, Dec 2026).
+  approvedAt: timestamp("approved_at"),
+  approvedBy: text("approved_by"),
 }, (t) => [
   uniqueIndex("barber_fortnight_closings_version_uq").on(t.tenantId, t.period, t.version),
   uniqueIndex("barber_fortnight_closings_current_uq").on(t.tenantId, t.period).where(sql`${t.reopenedAt} is null`),
@@ -875,6 +885,10 @@ export const barberVouchers = pgTable("barber_vouchers", {
   // "vale": an advance or any other cash outflow charged to the barber;
   // "service_received": a colleague's service on credit (§8.2), full price.
   category: text("category").notNull().default("vale"),
+  // A service on credit charged at the front desk: the service line it pays
+  // for (voiding the service removes this deduction with it).
+  activityId: text("activity_id"),
+  ticketId: text("ticket_id"),
   closingFileId: text("closing_file_id"),
   sourceRow: integer("source_row"),
   createdBy: text("created_by").notNull(),
@@ -1107,10 +1121,44 @@ export const barberCashShifts = pgTable("barber_cash_shifts", {
   countedTotal: numeric("counted_total", { precision: 12, scale: 2 }),
   difference: numeric("difference", { precision: 12, scale: 2 }), // > 0 shortfall
   note: text("note"),
+  // Handover (NOURA cierre de caja, Dec 2026): cash handed over at closing and
+  // to whom; on opening, the shift it was received from, what that shift handed
+  // over, and the difference between handed and received.
+  handedOver: numeric("handed_over", { precision: 12, scale: 2 }),
+  handedTo: text("handed_to"), // next_shift | admin | deposit
+  receivedFromShiftId: text("received_from_shift_id"),
+  receivedExpected: numeric("received_expected", { precision: 12, scale: 2 }),
+  handoverDifference: numeric("handover_difference", { precision: 12, scale: 2 }), // expected − received
 }, (t) => [
   uniqueIndex("barber_cash_shifts_number_uq").on(t.tenantId, t.locationId, t.businessDate, t.shiftNumber),
   uniqueIndex("barber_cash_shifts_open_uq").on(t.tenantId, t.locationId).where(sql`${t.status} = 'open'`),
 ]);
+
+// Receipts emailed after a fortnight was closed and approved: one row per send.
+export const barberReceiptSends = pgTable("barber_receipt_sends", {
+  id: text("id").primaryKey(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
+  period: text("period").notNull(),
+  version: integer("version").notNull(),
+  barberId: text("barber_id").notNull().references(() => barbers.id),
+  email: text("email").notNull(),
+  status: text("status").notNull(), // sent | failed
+  error: text("error"),
+  sentBy: text("sent_by").notNull(),
+  sentAt: timestamp("sent_at").defaultNow().notNull(),
+});
+
+// A staff person's deductions for a fortnight marked as applied to their pay
+// (outside the system). No row = pending.
+export const barberStaffDeductionsApplied = pgTable("barber_staff_deductions_applied", {
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
+  barberId: text("barber_id").notNull().references(() => barbers.id),
+  period: text("period").notNull(),
+  amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+  note: text("note"),
+  appliedBy: text("applied_by").notNull(),
+  appliedAt: timestamp("applied_at").defaultNow().notNull(),
+}, (t) => [primaryKey({ columns: [t.tenantId, t.barberId, t.period] })]);
 
 // An admin's decision on a cash shortfall (NOURA, Dec 2026: "un faltante de
 // caja nunca debe rebajarse automáticamente"): charge it to the shift's
