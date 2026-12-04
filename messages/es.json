@@ -2961,6 +2961,17 @@
       "total": "Total",
       "minutes": "{n} min",
       "saveTimes": "Guardar duraciones ({count})"
+    },
+    "tabHelp": "Ayuda",
+    "help": {
+      "title": "Ayuda",
+      "subtitle": "Guías paso a paso para el trabajo de todos los días. Solo aparecen las que corresponden a su rol.",
+      "spanishOnly": "",
+      "search": "Buscar en la ayuda (por ejemplo: vale, cerrar caja, garantía)",
+      "noResults": "No hay guías con esas palabras.",
+      "back": "Todas las guías",
+      "contents": "En esta guía",
+      "next": "Siguiente: {title}"
     }
   },
   "webhooks": {

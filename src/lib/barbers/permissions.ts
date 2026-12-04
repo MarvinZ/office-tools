@@ -74,4 +74,6 @@ export const PAGE_AREAS: Record<string, BarbersArea[]> = {
   "/barbers/inventory": ["configure", "view"],
   "/barbers/agenda": ["operate"],
   "/barbers/agenda/settings": ["configure"],
+  // Help: everyone; each article is filtered by its own areas (lib/barbers/help).
+  "/barbers/help": ["operate", "view", "configure"],
 };
