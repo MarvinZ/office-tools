@@ -1,4 +1,4 @@
-import { eq, and, inArray, getTableColumns } from "drizzle-orm";
+import { eq, and, inArray, getTableColumns, or } from "drizzle-orm";
 import { db } from "@/db";
 import { barbers, barberLocations, locations, services, barberServiceRates } from "@/db/schema";
 import { resolveEffectiveCommissionRates } from "./activities";
@@ -52,8 +52,8 @@ export async function listBarbersAtLocation(tenantId: string, locationId: string
         eq(barberLocations.tenantId, tenantId),
         eq(barberLocations.locationId, locationId),
         eq(barbers.status, "active"),
-        // Staff (cashiers…) don't perform services.
-        eq(barbers.kind, "professional")
+        // Staff (cashiers…) don't perform services, unless marked as also providing them.
+        or(eq(barbers.kind, "professional"), eq(barbers.providesServices, true))
       )
     )
     .orderBy(barbers.firstName, barbers.lastName);
@@ -125,6 +125,8 @@ export type BarberInput = {
   tags?: string[];
   /** "professional" (settled) or "staff" (deductions account only). */
   kind?: "professional" | "staff";
+  /** Staff only: also performs services (shown in Vender/Agenda, settled for them). */
+  providesServices?: boolean;
   specialty?: string | null;
 };
 
@@ -152,6 +154,7 @@ export async function createBarber(
       notes: data.notes ?? null,
       tags: data.tags ?? [],
       kind: data.kind ?? "professional",
+      providesServices: data.kind === "staff" && data.providesServices === true,
       specialty: data.specialty?.trim() || null,
     })
     .returning();
@@ -168,6 +171,8 @@ export async function updateBarber(
     .update(barbers)
     .set({
       ...data,
+      // Only staff can be marked as also providing services; professionals always do.
+      providesServices: data.kind === "professional" ? false : data.providesServices,
       specialty: data.specialty !== undefined ? data.specialty?.trim() || null : undefined,
       phone: data.phone !== undefined ? (data.phone ?? null) : undefined,
       email: data.email !== undefined ? (data.email ?? null) : undefined,

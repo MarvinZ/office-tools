@@ -101,7 +101,7 @@ export async function setAuthorizedServicesAction(locationId: string, barberId: 
     const known = new Set((await listAgendaServices(me.tenant.id, locationId)).map((s) => s.id));
     if (serviceIds.some((id) => !known.has(id))) throw new BarbersError("notFound");
     await setAuthorizedServices(me.tenant.id, barberId, serviceIds);
-    await auditBarbers(me.tenant.id, me.userId, "agenda.services", { barberId, entityId: barberId, summary: { services: serviceIds.length || "all" } });
+    await auditBarbers(me.tenant.id, me.userId, "agenda.services", { barberId, entityId: barberId, summary: { services: serviceIds.length } });
     done();
   });
 }

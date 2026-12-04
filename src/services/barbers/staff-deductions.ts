@@ -83,7 +83,7 @@ export async function getStaffDeductions(tenantId: string, fortnight: Fortnight)
     items.get(s.barberId)!.push({ kind: "productCredit", date: s.saleDate, description: s.quantity > 1 ? `${name} × ${s.quantity}` : name, amount: Number(s.totalAmount) });
   }
   // Shortfalls an admin decided to charge, matched to the staff person by name or alias.
-  const candidates = staff.map((s) => ({ id: s.id, names: [s.firstName, `${s.firstName} ${s.lastName}`, ...s.aliases] }));
+  const candidates = staff.map((s) => ({ id: s.id, names: [`${s.firstName} ${s.lastName}`, ...s.aliases], firstNames: [s.firstName] }));
   for (const r of cash.rows) {
     if (r.difference <= 0 || r.decision !== "charge") continue;
     const who = matchPerson(r.cashier, candidates);

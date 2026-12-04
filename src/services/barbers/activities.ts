@@ -1,6 +1,7 @@
 import { eq, and, gte, lte, desc, inArray, ne } from "drizzle-orm";
 import { db } from "@/db";
-import { barberActivities, barbers, locations, services, locationServices, paymentMethods } from "@/db/schema";
+import { barberActivities, barberAuthorizedServices, barbers, locations, services, locationServices, paymentMethods } from "@/db/schema";
+import { serviceAuthorizationProblem } from "@/lib/barbers/agenda";
 import { getPaymentMethodFeeRate } from "./payment-methods";
 import { getBarberSettings } from "./settings";
 import { lineCommission } from "@/lib/barbers/settlement";
@@ -329,6 +330,14 @@ export async function prepareActivityBatch(
   if (serviceRows.length !== distinctServiceIds.length) {
     throw new BarbersError("notFound");
   }
+
+  // Only services an admin assigned to this person (Brayan, Dec 2026).
+  const authorized = await db
+    .select({ serviceId: barberAuthorizedServices.serviceId })
+    .from(barberAuthorizedServices)
+    .where(and(eq(barberAuthorizedServices.tenantId, tenantId), eq(barberAuthorizedServices.barberId, data.barberId)));
+  const notAllowed = serviceAuthorizationProblem(authorized.map((a) => a.serviceId), distinctServiceIds);
+  if (notAllowed) throw new BarbersError(notAllowed);
 
   // Resolve every rate up front: effective commission rates for all services in
   // one batch query, and the payment method's fee rate once for the whole cart.

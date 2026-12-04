@@ -75,6 +75,7 @@ export type BarbersErrorCode =
   | "lunchAdminOnly"
   | "overlapAdminOnly"
   | "serviceNotAuthorized"
+  | "noServicesAssigned"
   | "barberNotAtLocation"
   | "chooseServices"
   | "invalidTime"

@@ -47,7 +47,7 @@ async function auditedBarberUpdate(
 export async function updateBarberAction(id: string, data: Partial<BarberInput>) {
   return barbersAction(async () => {
     await requireBarbersAccess(["configure"]);
-    await auditedBarberUpdate(id, "barber.updated", ["firstName", "lastName", "phone", "email", "status", "kind", "specialty"], (tenantId) =>
+    await auditedBarberUpdate(id, "barber.updated", ["firstName", "lastName", "phone", "email", "status", "kind", "providesServices", "specialty"], (tenantId) =>
       updateBarber(tenantId, id, data)
     );
     revalidatePath("/barbers/barbers");

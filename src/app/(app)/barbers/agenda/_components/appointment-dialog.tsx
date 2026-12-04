@@ -78,7 +78,8 @@ export default function AppointmentDialog({
   const [overrideReason, setOverrideReason] = useState("");
 
   const column = day.columns.find((c) => c.barberId === barberId);
-  const allowed = day.services.filter((s) => !column?.authorized || column.authorized.includes(s.id));
+  // Only the services an admin assigned to this person (none = can't be booked yet).
+  const allowed = column ? day.services.filter((s) => column.authorized.includes(s.id)) : [];
   const shown = allowed.filter((s) => !search.trim() || s.name.toLowerCase().includes(search.trim().toLowerCase()));
   const chosen = serviceIds.map((id) => day.services.find((s) => s.id === id)).filter((s): s is NonNullable<typeof s> => !!s);
   const minutes = totalMinutes(chosen);
@@ -244,7 +245,11 @@ export default function AppointmentDialog({
                   <span className="text-xs text-zinc-500">{t("services")}</span>
                   {allowed.length > 8 && <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("searchService")} className={`${input} w-48`} />}
                 </div>
-                {column?.authorized && <p className="text-[11px] text-zinc-400">{t("authorizedOnly")}</p>}
+                {column && column.authorized.length === 0 ? (
+                  <p className="rounded-md border border-amber-200 bg-amber-50 px-2 py-1.5 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">{t("noServicesAssigned")}</p>
+                ) : (
+                  column && <p className="text-[11px] text-zinc-400">{t("authorizedOnly")}</p>
+                )}
                 <div className="grid max-h-56 gap-1 overflow-y-auto rounded-lg border border-zinc-200 p-2 sm:grid-cols-2 dark:border-zinc-800">
                   {shown.map((s) => (
                     <label key={s.id} className="flex cursor-pointer items-start gap-2 rounded-md px-1.5 py-1 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-900">

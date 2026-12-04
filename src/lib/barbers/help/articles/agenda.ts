@@ -31,7 +31,7 @@ La **Agenda** muestra las citas y los bloqueos de cada colaborador en una sucurs
 1. Toque un espacio libre en la columna del colaborador, o el botón **Nueva cita**.
 2. Revise **Colaborador**, **Fecha** y **Hora de inicio**.
 3. En **Cliente**, busque al cliente o escriba su nombre; agregue el **Teléfono** si lo tiene.
-4. Marque uno o más **Servicios**. Solo aparecen los que ese colaborador está autorizado a realizar. Abajo verá la hora de fin, los minutos y el precio estimado.
+4. Marque uno o más **Servicios**. Solo aparecen los que ese colaborador tiene asignados; si no tiene ninguno, un administrador debe asignárselos en **Configurar agenda** antes de poder agendarle citas. Abajo verá la hora de fin, los minutos y el precio estimado.
 5. Indique el **Origen** (Llamada, WhatsApp, En el local...) y, si hace falta, **Notas**.
 6. Toque **Guardar cita**.
 
@@ -71,6 +71,7 @@ Para quitarlo, tóquelo en la agenda y elija **Quitar bloqueo**, o en uno que se
 
 - **Solo un administrador puede agendar sobre un choque.**: busque otra hora o pida ayuda a la administración.
 - **Ese colaborador no está autorizado para alguno de los servicios.**: quite ese servicio o elija a otra persona.
+- **Este profesional no tiene servicios asignados.**: un administrador debe asignárselos en Catálogos → Configurar agenda.
 - **Ese colaborador no está asignado a esta sucursal.**: revise la sucursal elegida.
 - **Revise las horas.**: la hora de fin es anterior a la de inicio, o falta una hora.
 - **Indique el motivo.**: falta el motivo al cancelar, al quitar un bloqueo o en un bloqueo de tipo Otro.

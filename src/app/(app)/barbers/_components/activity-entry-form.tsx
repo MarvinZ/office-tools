@@ -69,6 +69,7 @@ export default function ActivityEntryForm({
   favoriteServices,
   priceMap,
   effectiveRateMap,
+  authorized,
   initialActivities,
   ivaRate,
   products,
@@ -84,6 +85,8 @@ export default function ActivityEntryForm({
   favoriteServices: ServiceRow[];
   priceMap: PriceEntry[];
   effectiveRateMap: EffectiveRateEntry[];
+  /** Services each person may bill; a person with none can't bill yet. */
+  authorized: { barberId: string; serviceId: string }[];
   initialActivities: ActivityListItem[];
   ivaRate: number;
   products: ProductOption[];
@@ -170,6 +173,10 @@ export default function ActivityEntryForm({
     for (const s of services) map.set(s.id, s);
     return map;
   }, [services]);
+
+  // The chosen person's assigned services; before choosing anyone, all show.
+  const allowedIds = new Set(authorized.filter((a) => a.barberId === barberId).map((a) => a.serviceId));
+  const isAllowed = (s: ServiceRow) => !barberId || allowedIds.has(s.id);
 
   const effectiveRateLookup = useMemo(() => {
     const map = new Map<string, number>();
@@ -419,10 +426,15 @@ export default function ActivityEntryForm({
 
         {/* Service picker: favorites first, then typeahead */}
         <div className="flex flex-col gap-3 border-t border-zinc-200 pt-5 dark:border-zinc-800">
-          <FavoriteServiceButtons services={favoriteServices} onSelect={addService} />
+          {barberId && allowedIds.size === 0 && (
+            <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+              {t("log.noServicesAssigned")}
+            </p>
+          )}
+          <FavoriteServiceButtons services={favoriteServices.filter(isAllowed)} onSelect={addService} />
           <div>
             <label className={labelCls}>{t("log.fieldService")}</label>
-            <ServiceCombobox services={services} onSelect={addService} placeholder={t("log.serviceSearchPlaceholder")} />
+            <ServiceCombobox services={services.filter(isAllowed)} onSelect={addService} placeholder={t("log.serviceSearchPlaceholder")} />
           </div>
         </div>
 

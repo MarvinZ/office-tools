@@ -100,7 +100,8 @@ export async function loadImportContext(tenantId: string): Promise<ImportContext
     barbers: barberRows.map((b) => ({
       id: b.id,
       // First name, full name and every alias are accepted spellings.
-      names: [b.firstName, `${b.firstName} ${b.lastName}`, ...b.aliases],
+      names: [`${b.firstName} ${b.lastName}`, ...b.aliases],
+      firstNames: [b.firstName],
       fixedCommissionRate: b.fixedCommissionRate != null ? Number(b.fixedCommissionRate) : null,
       fixedRateOn: (date: string) => {
         const ctx = rates.get(b.id);

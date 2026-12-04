@@ -27,6 +27,7 @@ Solo el **administrador**. Todo lo de esta guía está en el menú **Catálogos*
 
 - **Porcentajes de comisión**: el porcentaje de cada servicio. Puede **Definir excepción** para un servicio o **Restablecer al predeterminado**.
 - **Cambios de comisión**: para un cambio que empieza en una fecha. Elija en **Aplica a** un servicio o **Todos los servicios (porcentaje fijo)**, el **Nuevo porcentaje** y **A partir del**, y haga clic en **Guardar cambio**. Los servicios anteriores a esa fecha conservan el porcentaje anterior; las quincenas cerradas no cambian.
+- **Tipo**: si es **Personal** pero también hace servicios (por ejemplo, estética), en **Editar** marque **También presta servicios (por ejemplo, estética)**. Así aparece en Vender y en la Agenda, y en la liquidación solo por sus servicios; sus vales y créditos siguen en Deducciones del personal.
 - **Liquidación**: **Porcentaje de comisión fijo** (vacío = se paga según el servicio), **Aplica cuota de mantenimiento**, **IVA solo informativo**, **Base de IVA**, **Adicional fijo por quincena** y **El faltante va a descuento salarial**.
 - **Datos de pago**: **Cédula**, **Banco**, **IBAN** y **Alias del nombre**.
 
@@ -43,6 +44,15 @@ Solo el **administrador**. Todo lo de esta guía está en el menú **Catálogos*
 2. El porcentaje se escribe como decimal: 0.20 significa 20 %.
 3. El precio se define por sucursal: abra la sucursal en Sucursales (botón **Ver →**), vaya a **Precios de servicios**, escriba el precio en **Definir precio** y haga clic en **Guardar cambios**.
 4. La duración de cada servicio para la agenda se configura en [Configurar agenda](/barbers/agenda/settings).
+
+### Servicios que hace cada persona
+
+Cada profesional solo puede facturar y recibir citas de los servicios que tenga asignados. Si no tiene ninguno, Vender y la Agenda no le dejan registrar nada hasta que un administrador se los asigne.
+
+1. Abra [Configurar agenda](/barbers/agenda/settings) y elija a la persona.
+2. En **Servicios autorizados** los servicios están agrupados por categoría. Use **Todos** o **Ninguno** para marcar o quitar una categoría completa, ajuste servicios sueltos si hace falta y guarde.
+
+> Cuando cree un servicio nuevo, asígneselo a quienes lo hacen; si no, nadie lo podrá facturar.
 
 ### Productos
 
