@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireTenant } from "@/services/tenants";
 import { getWebhookEvent } from "@/services/webhooks/webhooks";
-import { VERIFICATION_STATUS_CONFIG } from "../_mock/data";
+import { VERIFICATION_STATUS_CONFIG } from "../_constants/data";
 import DeleteEventButton from "./_components/delete-event-button";
 
 export const dynamic = "force-dynamic";

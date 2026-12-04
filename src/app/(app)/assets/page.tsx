@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { listAssets } from "@/services/assets/assets";
 import { listEmployees } from "@/services/employees/employees";
 import { requireTenant } from "@/services/tenants";
-import { ASSET_CATEGORIES } from "./_mock/data";
+import { ASSET_CATEGORIES } from "./_constants/data";
 import AssetListClient from "./_components/asset-list-client";
 import AddAssetModal from "./_components/add-asset-modal";
 

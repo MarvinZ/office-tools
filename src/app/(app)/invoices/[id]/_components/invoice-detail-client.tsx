@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Send, Download, Pencil, CheckCircle, Clock, XCircle } from "lucide-react";
 import type { InvoiceUI, InvoiceInput, InvoiceStatusTransition } from "@/services/invoices/invoices";
-import { INVOICE_STATUS_CONFIG } from "../../_mock/data";
+import { INVOICE_STATUS_CONFIG } from "../../_constants/data";
 import { updateInvoiceStatusAction, updateInvoiceAction } from "../actions";
 import EditInvoiceModal from "./edit-invoice-modal";
 

@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
-import * as XLSX from "xlsx";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { barberBulkImports } from "@/db/schema";
 import { readWorkbook, sheetRows, suggestMapping, type Cell, type ColumnMapping, type ImportField, type SheetRows } from "@/lib/barbers/bulk-import";
+export { errorsWorkbook, type StoredRow } from "@/lib/barbers/bulk-import";
 import { userNames } from "./audit";
 import { BarbersError } from "@/lib/barbers/errors";
 
@@ -82,15 +82,6 @@ export async function getImport(tenantId: string, id: string) {
   return row ?? null;
 }
 
-/** A row's outcome as stored on the import (results screen + errors file). */
-export type StoredRow = {
-  row: number;
-  action: string;
-  name: string;
-  issues: { code: string; field?: string; severity: string; values?: Record<string, string | number> }[];
-  /** The row's values as read, for the errors file. */
-  values: Record<string, unknown>;
-};
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -107,32 +98,4 @@ export async function readImportForm<O>(fd: FormData): Promise<{ bytes: ArrayBuf
     throw new BarbersError("invalidInput");
   }
   return { bytes: await file.arrayBuffer(), fileName: file.name, options };
-}
-
-/**
- * The errors file: every row that wasn't written because of an error or a
- * pending review, with its causes in words and the values it had.
- */
-export function errorsWorkbook(
-  rows: StoredRow[],
-  labels: { sheet: string; row: string; name: string; result: string; causes: string; action: (a: string) => string; field: (k: string) => string; issue: (i: StoredRow["issues"][number]) => string }
-): Buffer {
-  const failed = rows.filter((r) => r.action === "error" || r.action === "review");
-  const keys = [...new Set(failed.flatMap((r) => Object.keys(r.values)))];
-  const text = (v: unknown) => (v == null ? "" : typeof v === "boolean" ? (v ? "✓" : "✗") : String(v));
-  const aoa = [
-    [labels.row, labels.name, labels.result, labels.causes, ...keys.map(labels.field)],
-    ...failed.map((r) => [
-      r.row,
-      r.name,
-      labels.action(r.action),
-      r.issues.map((i) => (i.field ? `${labels.field(i.field)}: ` : "") + labels.issue(i)).join("\n"),
-      ...keys.map((k) => text(r.values[k])),
-    ]),
-  ];
-  const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws["!cols"] = [{ wch: 6 }, { wch: 28 }, { wch: 14 }, { wch: 50 }, ...keys.map(() => ({ wch: 16 }))];
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, labels.sheet);
-  return XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;
 }

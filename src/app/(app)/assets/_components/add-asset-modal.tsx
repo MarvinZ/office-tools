@@ -4,7 +4,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { createAssetAction } from "../actions";
-import { ASSET_CATEGORIES } from "../_mock/data";
+import { ASSET_CATEGORIES } from "../_constants/data";
 import type { EmployeeRow } from "@/services/employees/employees";
 import { fullName } from "@/lib/employee-utils";
 

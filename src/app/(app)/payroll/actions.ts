@@ -5,6 +5,7 @@ import { auth } from "@clerk/nextjs/server";
 import { requireTenant } from "@/services/tenants";
 import { checkDuplicateUpload, createUpload } from "@/services/payroll/uploads";
 import { createBatch } from "@/services/payroll/batches";
+import { actionError } from "@/lib/action-error";
 
 async function hashBuffer(buffer: ArrayBuffer): Promise<string> {
   const hashBuffer = await crypto.subtle.digest("SHA-256", buffer);
@@ -18,13 +19,13 @@ export async function uploadPayrollFile(formData: FormData): Promise<
   | { error: string }
 > {
   const { userId } = await auth();
-  if (!userId) return { error: "Not authenticated." };
+  if (!userId) return actionError("notAuthenticated");
 
   const file = formData.get("file") as File;
-  if (!file || file.size === 0) return { error: "No file provided." };
+  if (!file || file.size === 0) return actionError("noFile");
 
   const ext = file.name.split(".").pop()?.toLowerCase();
-  if (ext !== "xlsx" && ext !== "xls") return { error: "Only .xlsx or .xls files are accepted." };
+  if (ext !== "xlsx" && ext !== "xls") return actionError("onlySpreadsheets");
 
   const buffer = await file.arrayBuffer();
   const fileHash = await hashBuffer(buffer);

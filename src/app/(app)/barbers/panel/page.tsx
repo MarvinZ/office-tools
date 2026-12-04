@@ -4,6 +4,8 @@ import { currentUser } from "@clerk/nextjs/server";
 import { CalendarPlus, FileBarChart, MessageCircle, QrCode, ShoppingCart, UserPlus, Wallet, type LucideIcon } from "lucide-react";
 import { requireBarbersPage } from "@/services/barbers/roles";
 import { getPanelConfig, getPanelData } from "@/services/barbers/panel";
+import { getAgendaSummary } from "@/services/barbers/agenda";
+import { fmtMinute } from "@/lib/barbers/agenda";
 import { can, PAGE_AREAS } from "@/lib/barbers/permissions";
 import { businessDateOf, fmtDay, todayBusinessDate } from "@/lib/barbers/dates";
 import { fmtColones } from "@/lib/barbers/currency";
@@ -23,8 +25,7 @@ export const dynamic = "force-dynamic";
  * Panel general del administrador (NOURA Módulo 1). Built in the spec's
  * priority order: access, (cash state: pending module), daily figures, monthly
  * figures, comparison, traceability, recommendations. Sections that need a
- * module we don't have yet (appointments, client records, cash register,
- * expenses) say so instead of showing zeros.
+ * module we don't have yet say so instead of showing zeros.
  */
 export default async function PanelPage({
   searchParams,
@@ -49,7 +50,13 @@ export default async function PanelPage({
   // A location id that isn't one of this tenant's active locations is ignored.
   const config = await getPanelConfig(me.tenant.id);
   const locationId = requested && config.locations.some((l) => l.id === requested) ? requested : null;
-  const data = await getPanelData(me.tenant.id, { today, locationId, compareA, compareB, config });
+  const now = new Date();
+  const nowMinute = (now.getUTCHours() * 60 + now.getUTCMinutes() + 1440 - 360) % 1440; // Costa Rica, fixed UTC−6
+  const [data, agenda] = await Promise.all([
+    getPanelData(me.tenant.id, { today, locationId, compareA, compareB, config }),
+    getAgendaSummary(me.tenant.id, { today, monthFrom: `${currentMonth}-01`, nextMonthFrom: `${shiftMonth(currentMonth, 1)}-01`, nowMinute, locationId }),
+  ]);
+  const agendaHref = (loc: string | null) => (loc ? `/barbers/agenda?locationId=${loc}` : "/barbers/agenda");
 
   const name = user?.firstName || user?.fullName || user?.username || "";
   const monthRangeToday = { from: `${currentMonth}-01`, to: today };
@@ -111,8 +118,23 @@ export default async function PanelPage({
               <p className="mt-3 text-sm text-zinc-700 dark:text-zinc-300">{dayMessageText(data.day.message, t)}</p>
             </div>
             <div className="flex flex-col gap-3 border-t border-zinc-100 pt-3 dark:border-zinc-800 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
-              <PendingFigure title={t("day.reservations")} note={t("needsAgenda")} pending={t("pending")} />
-              <PendingFigure title={t("day.nextAppointment")} note={t("needsAgenda")} pending={t("pending")} />
+              <Link href={agendaHref(locationId)} className="group block">
+                <p className={label}>{t("day.reservations")}</p>
+                <p className="mt-1 text-2xl font-semibold tabular-nums text-black group-hover:underline dark:text-white">{agenda.todayCount}</p>
+              </Link>
+              <Link href={agendaHref(agenda.next?.locationId ?? locationId)} className="group block">
+                <p className={label}>{t("day.nextAppointment")}</p>
+                {agenda.next ? (
+                  <>
+                    <p className="mt-1 text-sm font-medium text-black group-hover:underline dark:text-white">
+                      {fmtMinute(agenda.next.startMinute)} · {agenda.next.customerName}
+                    </p>
+                    <p className="text-xs text-zinc-500">{agenda.next.barberName}</p>
+                  </>
+                ) : (
+                  <p className="mt-1 text-sm text-zinc-400">{t("day.noMoreAppointments")}</p>
+                )}
+              </Link>
             </div>
           </div>
         </section>
@@ -121,7 +143,7 @@ export default async function PanelPage({
           <h2 className={h2}>{t("actions.title")}</h2>
           <div className="mt-4 grid grid-cols-2 gap-2">
             <QuickAction href={sellHref} icon={ShoppingCart} label={t("actions.sell")} />
-            <QuickAction icon={CalendarPlus} label={t("actions.newAppointment")} soon={t("comingSoon")} />
+            <QuickAction href={agendaHref(locationId)} icon={CalendarPlus} label={t("actions.newAppointment")} />
             <QuickAction icon={UserPlus} label={t("actions.newClient")} soon={t("comingSoon")} />
             <QuickAction
               href={registerHref}
@@ -163,9 +185,11 @@ export default async function PanelPage({
             <p className={`${bigNumber} group-hover:underline`}>{fmtColones(data.month.sales.products.amount)}</p>
             <p className="text-xs text-zinc-500">{t("month.productUnits", { count: data.month.sales.products.units })}</p>
           </Link>
-          <div className={card}>
-            <PendingFigure title={t("month.reservations")} note={t("needsAgenda")} pending={t("pending")} />
-          </div>
+          <Link href={agendaHref(locationId)} className={`${card} group`}>
+            <p className={label}>{t("month.reservations")}</p>
+            <p className={`${bigNumber} group-hover:underline`}>{agenda.monthCount}</p>
+            <p className="text-xs text-zinc-500">{t("month.reservationsHint")}</p>
+          </Link>
           <Link href="/barbers/clients" className={`${card} group`}>
             <p className={label}>{t("month.clients")}</p>
             <p className={`${bigNumber} group-hover:underline`}>{data.clients.current.clients}</p>
@@ -484,17 +508,6 @@ function Figure({ term, value, note }: { term: string; value: string; note?: str
       <dt className={label}>{term}</dt>
       <dd className="mt-0.5 font-semibold tabular-nums text-black dark:text-white">{value}</dd>
       {note && <dd className="text-xs text-zinc-400">{note}</dd>}
-    </div>
-  );
-}
-
-/** A figure whose data the system doesn't record yet: never shown as zero. */
-function PendingFigure({ title, note, pending }: { title: string; note: string; pending: string }) {
-  return (
-    <div>
-      <p className={label}>{title}</p>
-      <p className="mt-1 text-sm font-medium text-zinc-400">{pending}</p>
-      <p className="text-xs text-zinc-400">{note}</p>
     </div>
   );
 }

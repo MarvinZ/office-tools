@@ -8,6 +8,7 @@ import { getBatch, updateBatchStatus } from "@/services/payroll/batches";
 import { getUpload } from "@/services/payroll/uploads";
 import { createBatchEmails } from "@/services/payroll/emails";
 import { qstash } from "@/lib/qstash";
+import { actionError } from "@/lib/action-error";
 
 export type QueueResult = { queued: number };
 
@@ -18,15 +19,15 @@ export async function sendPayrollBatch(
   const tenantId = tenant.id;
 
   const batch = await getBatch(batchId, tenantId);
-  if (!batch) return { error: "Batch not found." };
-  if (batch.status !== "draft") return { error: "Batch has already been processed." };
+  if (!batch) return actionError("batchNotFound");
+  if (batch.status !== "draft") return actionError("batchProcessed");
 
   const upload = await getUpload(batch.uploadId, tenantId);
-  if (!upload) return { error: "Upload not found." };
+  if (!upload) return actionError("uploadNotFound");
 
   const allRows = await parsePayrollFromUrl(upload.blobUrl);
   const rows = allRows.slice(0, DEV_ROW_LIMIT); // TODO: remove limit
-  if (!rows.length) return { error: "No rows found in file." };
+  if (!rows.length) return actionError("noRows");
 
   // Create one email record per row
   const emailRecords = await createBatchEmails(
@@ -59,7 +60,7 @@ export async function sendPayrollBatch(
     console.log("[QStash] Batch result:", JSON.stringify(result));
   } catch (err) {
     console.error("[QStash] Batch failed:", err);
-    return { error: "Failed to queue emails. Please try again." };
+    return actionError("queueFailed");
   }
 
   return { queued: emailRecords.length };

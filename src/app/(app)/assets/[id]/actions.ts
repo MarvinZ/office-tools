@@ -8,19 +8,20 @@ import { addDocument, deleteDocument } from "@/services/assets/documents";
 import { updateAsset } from "@/services/assets/assets";
 import { logHistory } from "@/services/assets/history";
 import { requireTenant } from "@/services/tenants";
+import { actionError } from "@/lib/action-error";
 
 // ── Photos ────────────────────────────────────────────────────────────────────
 
 export async function uploadPhotoAction(assetId: string, formData: FormData) {
   const { userId } = await auth();
-  if (!userId) return { error: "Not authenticated." };
+  if (!userId) return actionError("notAuthenticated");
 
   const file = formData.get("file") as File;
-  if (!file || file.size === 0) return { error: "No file provided." };
+  if (!file || file.size === 0) return actionError("noFile");
 
   const ext = file.name.split(".").pop()?.toLowerCase();
   if (!["jpg", "jpeg", "png", "webp", "gif"].includes(ext ?? "")) {
-    return { error: "Only image files are accepted." };
+    return actionError("onlyImages");
   }
 
   const tenant = await requireTenant();
@@ -40,7 +41,7 @@ export async function uploadPhotoAction(assetId: string, formData: FormData) {
 
 export async function deletePhotoAction(assetId: string, photoId: string, blobUrl: string) {
   const { userId } = await auth();
-  if (!userId) return { error: "Not authenticated." };
+  if (!userId) return actionError("notAuthenticated");
 
   const tenant = await requireTenant();
   await del(blobUrl);
@@ -54,13 +55,13 @@ export async function deletePhotoAction(assetId: string, photoId: string, blobUr
 
 export async function uploadDocumentAction(assetId: string, formData: FormData) {
   const { userId } = await auth();
-  if (!userId) return { error: "Not authenticated." };
+  if (!userId) return actionError("notAuthenticated");
 
   const file = formData.get("file") as File;
   const name = (formData.get("name") as string | null)?.trim() || file.name;
   const type = (formData.get("type") as "invoice" | "manual" | "warranty" | "other") ?? "other";
 
-  if (!file || file.size === 0) return { error: "No file provided." };
+  if (!file || file.size === 0) return actionError("noFile");
 
   const tenant = await requireTenant();
   const blob = await put(`assets/${tenant.id}/${assetId}/documents/${Date.now()}-${file.name}`, file, {
@@ -79,7 +80,7 @@ export async function uploadDocumentAction(assetId: string, formData: FormData) 
 
 export async function deleteDocumentAction(assetId: string, documentId: string, blobUrl: string) {
   const { userId } = await auth();
-  if (!userId) return { error: "Not authenticated." };
+  if (!userId) return actionError("notAuthenticated");
 
   const tenant = await requireTenant();
   await del(blobUrl);
@@ -93,7 +94,7 @@ export async function deleteDocumentAction(assetId: string, documentId: string, 
 
 export async function editAssetAction(assetId: string, formData: FormData) {
   const [user, tenant] = await Promise.all([currentUser(), requireTenant()]);
-  if (!user) return { error: "Not authenticated." };
+  if (!user) return actionError("notAuthenticated");
 
   const tagsRaw = (formData.get("tags") as string | null) ?? "";
   const tags = tagsRaw.split(",").map((t) => t.trim()).filter(Boolean);

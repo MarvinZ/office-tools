@@ -16,6 +16,7 @@ export type BarbersErrorCode =
   | "emptyBatch"
   | "amountPositive"
   | "quantityInvalid"
+  | "notEnoughStock"
   | "rateOutOfRange"
   | "ivaRateRange"
   | "ivaBaseRange"

@@ -5,8 +5,8 @@ import Link from "next/link";
 import { Search, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ProviderListItem } from "@/services/providers/providers";
-import type { ProviderStatus } from "../_mock/data";
-import { STATUS_CONFIG, PROVIDER_CATEGORIES } from "../_mock/data";
+import type { ProviderStatus } from "../_constants/data";
+import { STATUS_CONFIG, PROVIDER_CATEGORIES } from "../_constants/data";
 
 const ALL = "All";
 

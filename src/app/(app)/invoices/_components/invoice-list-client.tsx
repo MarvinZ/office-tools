@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Search, FileText } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { InvoiceListItem, InvoiceStatus } from "@/services/invoices/invoices";
-import { INVOICE_STATUS_CONFIG } from "../_mock/data";
+import { INVOICE_STATUS_CONFIG } from "../_constants/data";
 
 const ALL = "All";
 

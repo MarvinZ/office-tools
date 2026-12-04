@@ -5,8 +5,8 @@ import Link from "next/link";
 import { Search, Building2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ClientListItem } from "@/services/clients/clients";
-import type { ClientStatus } from "../_mock/data";
-import { STATUS_CONFIG, INDUSTRIES } from "../_mock/data";
+import type { ClientStatus } from "../_constants/data";
+import { STATUS_CONFIG, INDUSTRIES } from "../_constants/data";
 
 const ALL = "All";
 

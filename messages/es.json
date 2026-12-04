@@ -75,7 +75,23 @@
     "notApplicable": "—",
     "added": "Agregado",
     "noDepartment": "Sin departamento",
-    "saveChanges": "Guardar cambios"
+    "saveChanges": "Guardar cambios",
+    "errors": {
+      "notAuthenticated": "Su sesión expiró. Vuelva a iniciar sesión.",
+      "noFile": "No se eligió ningún archivo.",
+      "onlySpreadsheets": "Solo se aceptan archivos .xlsx o .xls.",
+      "onlyImages": "Solo se aceptan imágenes.",
+      "batchNotFound": "No se encontró el lote.",
+      "batchProcessed": "Este lote ya se procesó.",
+      "uploadNotFound": "No se encontró el archivo subido.",
+      "noRows": "El archivo no tiene filas.",
+      "queueFailed": "No se pudieron poner en cola los correos. Intente de nuevo.",
+      "emailRequired": "El correo es obligatorio.",
+      "pageTitle": "Algo salió mal",
+      "pageBody": "No se pudo completar la acción. Intente de nuevo; si sigue pasando, avísenos.",
+      "reference": "Referencia: {digest}",
+      "retry": "Intentar de nuevo"
+    }
   },
   "assets": {
     "page": {
@@ -862,7 +878,8 @@
         "progress": "{percent}% de la meta",
         "reservations": "Reservas de hoy",
         "nextAppointment": "Próxima cita",
-        "services": "{count, plural, =1 {1 servicio} other {# servicios}}"
+        "services": "{count, plural, =1 {1 servicio} other {# servicios}}",
+        "noMoreAppointments": "No quedan citas hoy."
       },
       "dayMessage": {
         "closedToday": "Hoy el local no abre según los días configurados.",
@@ -896,7 +913,8 @@
         "productUnits": "{count, plural, =1 {1 unidad} other {# unidades}}",
         "newReturning": "{new} nuevos, {returning} recurrentes",
         "clientsVsPrevious": "{percent} frente al mes anterior",
-        "unidentified": "{count, plural, =1 {1 servicio sin cliente} other {# servicios sin cliente}}"
+        "unidentified": "{count, plural, =1 {1 servicio sin cliente} other {# servicios sin cliente}}",
+        "reservationsHint": "Citas del mes, incluidas las próximas"
       },
       "goal": {
         "title": "Meta del mes",
@@ -1715,6 +1733,10 @@
           "hours": "Horario o cierres de la sucursal cambiados",
           "schedule": "Horario de colaborador cambiado",
           "services": "Servicios o duraciones de la agenda cambiados"
+        },
+        "inventory": {
+          "changed": "{kind}: {product}, {quantity} ({location})",
+          "minStock": "Mínimo de inventario cambiado a {minStock}"
         }
       },
       "importModes": {
@@ -1722,6 +1744,11 @@
         "add": "Sumar inventario",
         "count": "Conteo físico",
         "update": "Actualizar datos"
+      },
+      "inventoryKinds": {
+        "purchase": "Compra",
+        "adjustment": "Ajuste de inventario",
+        "transfer": "Traslado"
       }
     },
     "tabImports": "Cierres",
@@ -2010,7 +2037,8 @@
       "chooseImportMode": "Elija el tipo de importación.",
       "importNotRevertible": "Ya no se puede revertir: hubo ventas, movimientos o cambios posteriores sobre esos registros.",
       "importAlreadyReverted": "Esta importación ya fue revertida.",
-      "noRowsToImport": "No hay filas para guardar (todas tienen errores, están en revisión u omitidas)."
+      "noRowsToImport": "No hay filas para guardar (todas tienen errores, están en revisión u omitidas).",
+      "notEnoughStock": "No hay suficientes existencias: quedan {available}."
     },
     "tabGroupProducts": "Productos",
     "tabGroupReports": "Caja y reportes",
@@ -2719,9 +2747,46 @@
         "sale_reversal": "Venta eliminada",
         "import_initial": "Inventario inicial",
         "import_add": "Entrada (importación)",
-        "import_count": "Conteo (importación)"
+        "import_count": "Conteo (importación)",
+        "purchase": "Compra",
+        "adjustment": "Ajuste",
+        "transfer_out": "Traslado (salida)",
+        "transfer_in": "Traslado (entrada)"
       },
-      "countHint": "Los productos vendidos a colaboradores a crédito no descuentan inventario (no tienen sucursal)."
+      "countHint": "Los productos vendidos a colaboradores a crédito no descuentan inventario (no tienen sucursal).",
+      "changeTitle": "Movimiento manual",
+      "change": {
+        "purchase": "Compra recibida",
+        "adjustment": "Ajuste",
+        "transfer": "Traslado"
+      },
+      "changeHint": {
+        "purchase": "Mercadería que entra a una sucursal (compra a proveedor).",
+        "adjustment": "Corrige existencias con un motivo: dañado, uso interno, pérdida, conteo…",
+        "transfer": "Mueve existencias de una sucursal a otra."
+      },
+      "searchProduct": "Buscar…",
+      "fromLocation": "Desde",
+      "toLocation": "Hacia",
+      "reason": "Motivo",
+      "reasons": {
+        "damaged": "Dañado",
+        "internalUse": "Uso interno",
+        "lost": "Pérdida o faltante",
+        "countCorrection": "Corrección de conteo",
+        "expired": "Vencido",
+        "other": "Otro"
+      },
+      "direction": "Sentido",
+      "directionOut": "Sale (resta)",
+      "directionIn": "Entra (suma)",
+      "notePurchase": "Proveedor / factura (opcional)",
+      "note": "Nota",
+      "saving": "Guardando…",
+      "saveChange": "Guardar movimiento",
+      "changeSaved": "Movimiento guardado.",
+      "formIncomplete": "Complete producto, sucursal y una cantidad mayor que cero.",
+      "errorGeneric": "No se pudo guardar."
     },
     "agenda": {
       "title": "Agenda",
