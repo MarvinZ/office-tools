@@ -1127,7 +1127,8 @@
       "creditOnlyServices": "Un servicio a crédito para un colaborador no puede llevar productos: regístrelos aparte.",
       "appointmentNotChargeable": "Esa cita no se puede cobrar aquí (otra sucursal, ya cobrada o todavía no llegó el cliente).",
       "chargingAppointment": "Cobrando la cita de {name} ({time}). Al guardar, la cita queda como cobrada.",
-      "chargingAppointmentClear": "No es por la cita"
+      "chargingAppointmentClear": "No es por la cita",
+      "noServicesAssigned": "Este profesional no tiene servicios asignados. Un administrador debe asignárselos en Catálogos → Configurar agenda."
     },
     "barbersPage": {
       "title": "Barberos",
@@ -1156,9 +1157,11 @@
       "fieldKind": "Tipo",
       "kindProfessional": "Profesional (se liquida)",
       "kindStaff": "Personal (cajera, administración)",
-      "kindHint": "El personal no tiene liquidación: sus vales y créditos van a «Deducciones del personal».",
+      "kindHint": "El personal no tiene liquidación: sus vales y créditos van a «Deducciones del personal». Si también presta servicios, se le liquidan solo esos servicios.",
       "fieldSpecialty": "Especialidad",
-      "specialtyPlaceholder": "Barbero, estilista, manicurista…"
+      "specialtyPlaceholder": "Barbero, estilista, manicurista…",
+      "providesServices": "También presta servicios (por ejemplo, estética)",
+      "providesServicesHint": "Aparece en Vender y en la Agenda, y en la liquidación solo por sus servicios. Sus vales y créditos siguen en «Deducciones del personal»."
     },
     "barberDetail": {
       "sectionNotes": "Notas",
@@ -1631,7 +1634,8 @@
         "end": "Fin",
         "customer": "Cliente",
         "services": "Servicios",
-        "notes": "Notas"
+        "notes": "Notas",
+        "providesServices": "Presta servicios"
       },
       "actions": {
         "activity": {
@@ -2038,7 +2042,8 @@
       "importNotRevertible": "Ya no se puede revertir: hubo ventas, movimientos o cambios posteriores sobre esos registros.",
       "importAlreadyReverted": "Esta importación ya fue revertida.",
       "noRowsToImport": "No hay filas para guardar (todas tienen errores, están en revisión u omitidas).",
-      "notEnoughStock": "No hay suficientes existencias: quedan {available}."
+      "notEnoughStock": "No hay suficientes existencias: quedan {available}.",
+      "noServicesAssigned": "Este profesional no tiene servicios asignados. Un administrador debe asignárselos en Catálogos → Configurar agenda."
     },
     "tabGroupProducts": "Productos",
     "tabGroupReports": "Caja y reportes",
@@ -2915,7 +2920,8 @@
       "reasonRequired": "Motivo (obligatorio)",
       "reasonOptional": "Motivo (opcional)",
       "saveBlock": "Guardar bloqueo",
-      "invalidTime": "Revise las horas."
+      "invalidTime": "Revise las horas.",
+      "noServicesAssigned": "Este profesional no tiene servicios asignados. Un administrador debe asignárselos en Catálogos → Configurar agenda."
     },
     "agendaSettings": {
       "title": "Configuración de la agenda",
@@ -2950,7 +2956,7 @@
       "temporaryHint": "Para un rango de fechas reemplaza al permanente (los días que no incluye son libres).",
       "addTemporary": "Agregar horario temporal",
       "authorizedTitle": "Servicios autorizados",
-      "authorizedHint": "Marque los servicios que puede realizar. Sin ninguno marcado, puede realizar todos.",
+      "authorizedHint": "Marque los servicios que puede realizar. Sin ninguno marcado, no puede facturar ni recibir citas hasta que se le asignen.",
       "allServices": "Todos (quitar la lista)",
       "timesTitle": "Duración de los servicios",
       "timesHint": "Tiempo total de la cita = duración + preparación + finalización (en minutos).",
@@ -2960,7 +2966,11 @@
       "finish": "Finalización",
       "total": "Total",
       "minutes": "{n} min",
-      "saveTimes": "Guardar duraciones ({count})"
+      "saveTimes": "Guardar duraciones ({count})",
+      "categoryAll": "Todos",
+      "categoryNone": "Ninguno",
+      "noCategory": "Sin categoría",
+      "chosenCount": "{count, plural, one {# servicio marcado} other {# servicios marcados}}"
     },
     "tabHelp": "Ayuda",
     "help": {

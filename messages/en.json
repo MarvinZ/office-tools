@@ -1127,7 +1127,8 @@
       "creditOnlyServices": "A service on credit for a colleague can't include products: record them separately.",
       "appointmentNotChargeable": "That appointment can't be charged here (another location, already charged, or the client hasn't arrived).",
       "chargingAppointment": "Charging {name}'s appointment ({time}). Saving marks the appointment as charged.",
-      "chargingAppointmentClear": "Not for the appointment"
+      "chargingAppointmentClear": "Not for the appointment",
+      "noServicesAssigned": "This professional has no services assigned. An admin must assign them in Catalogs → Agenda settings."
     },
     "barbersPage": {
       "title": "Barbers",
@@ -1156,9 +1157,11 @@
       "fieldKind": "Type",
       "kindProfessional": "Professional (gets a settlement)",
       "kindStaff": "Staff (cashier, admin)",
-      "kindHint": "Staff have no settlement: their vales and credits go to “Staff deductions”.",
+      "kindHint": "Staff have no settlement: their vales and credits go to “Staff deductions”. If they also provide services, only those services are settled.",
       "fieldSpecialty": "Specialty",
-      "specialtyPlaceholder": "Barber, stylist, manicurist…"
+      "specialtyPlaceholder": "Barber, stylist, manicurist…",
+      "providesServices": "Also provides services (for example, aesthetics)",
+      "providesServicesHint": "Shown in Sell and the Agenda, and settled only for their services. Their vales and credits stay in “Staff deductions”."
     },
     "barberDetail": {
       "sectionNotes": "Notes",
@@ -1631,7 +1634,8 @@
         "end": "End",
         "customer": "Client",
         "services": "Services",
-        "notes": "Notes"
+        "notes": "Notes",
+        "providesServices": "Provides services"
       },
       "actions": {
         "activity": {
@@ -2038,7 +2042,8 @@
       "importNotRevertible": "It can't be reverted anymore: there were later sales, movements or changes on those records.",
       "importAlreadyReverted": "This import was already reverted.",
       "noRowsToImport": "There are no rows to save (all have errors, are for review or skipped).",
-      "notEnoughStock": "Not enough stock: {available} left."
+      "notEnoughStock": "Not enough stock: {available} left.",
+      "noServicesAssigned": "This professional has no services assigned. An admin must assign them in Catalogs → Agenda settings."
     },
     "tabGroupProducts": "Products",
     "tabGroupReports": "Cash & reports",
@@ -2915,7 +2920,8 @@
       "reasonRequired": "Reason (required)",
       "reasonOptional": "Reason (optional)",
       "saveBlock": "Save block",
-      "invalidTime": "Check the times."
+      "invalidTime": "Check the times.",
+      "noServicesAssigned": "This professional has no services assigned. An admin must assign them in Catalogs → Agenda settings."
     },
     "agendaSettings": {
       "title": "Agenda settings",
@@ -2950,7 +2956,7 @@
       "temporaryHint": "For a date range it replaces the permanent one (days it leaves out are days off).",
       "addTemporary": "Add temporary schedule",
       "authorizedTitle": "Authorized services",
-      "authorizedHint": "Tick the services they may perform. With none ticked, they may perform all.",
+      "authorizedHint": "Tick the services this person can perform. With none ticked, they can't bill or be booked until some are assigned.",
       "allServices": "All (clear the list)",
       "timesTitle": "Service durations",
       "timesHint": "Total appointment time = duration + preparation + finishing (minutes).",
@@ -2960,7 +2966,11 @@
       "finish": "Finishing",
       "total": "Total",
       "minutes": "{n} min",
-      "saveTimes": "Save durations ({count})"
+      "saveTimes": "Save durations ({count})",
+      "categoryAll": "All",
+      "categoryNone": "None",
+      "noCategory": "No category",
+      "chosenCount": "{count, plural, one {# service ticked} other {# services ticked}}"
     },
     "tabHelp": "Help",
     "help": {

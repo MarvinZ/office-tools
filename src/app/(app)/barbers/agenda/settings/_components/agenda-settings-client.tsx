@@ -392,26 +392,57 @@ function PersonSettings({
       <div className="flex flex-col gap-2">
         <h3 className="text-sm font-semibold text-black dark:text-white">{t("authorizedTitle")}</h3>
         <p className="text-xs text-zinc-500">{t("authorizedHint")}</p>
-        <div className="grid max-h-80 gap-1 overflow-y-auto rounded-lg border border-zinc-200 p-2 sm:grid-cols-2 dark:border-zinc-800">
-          {services.map((s) => (
-            <label key={s.id} className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={chosen.includes(s.id)} onChange={(e) => setChosen((c) => (e.target.checked ? [...c, s.id] : c.filter((x) => x !== s.id)))} />
-              {s.name}
-            </label>
-          ))}
+        {/* Grouped by category: a whole category is one click (Todos / Ninguno). */}
+        <div className="flex max-h-96 flex-col gap-3 overflow-y-auto rounded-lg border border-zinc-200 p-2 dark:border-zinc-800">
+          {groupByCategory(services, t("noCategory")).map(([category, list]) => {
+            const ids = list.map((s) => s.id);
+            const count = ids.filter((id) => chosen.includes(id)).length;
+            return (
+              <div key={category} className="flex flex-col gap-1">
+                <div className="sticky top-0 flex items-center justify-between gap-2 bg-white py-1 dark:bg-zinc-950">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-zinc-600 dark:text-zinc-300">
+                    {category} · {count}/{ids.length}
+                  </span>
+                  <span className="flex gap-1">
+                    <button type="button" onClick={() => setChosen((c) => [...new Set([...c, ...ids])])} className="rounded border border-zinc-200 px-2 py-0.5 text-xs dark:border-zinc-700">
+                      {t("categoryAll")}
+                    </button>
+                    <button type="button" onClick={() => setChosen((c) => c.filter((x) => !ids.includes(x)))} className="rounded border border-zinc-200 px-2 py-0.5 text-xs dark:border-zinc-700">
+                      {t("categoryNone")}
+                    </button>
+                  </span>
+                </div>
+                <div className="grid gap-1 sm:grid-cols-2">
+                  {list.map((s) => (
+                    <label key={s.id} className="flex items-center gap-2 text-sm">
+                      <input type="checkbox" checked={chosen.includes(s.id)} onChange={(e) => setChosen((c) => (e.target.checked ? [...c, s.id] : c.filter((x) => x !== s.id)))} />
+                      {s.name}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" disabled={pending} onClick={() => save(() => setAuthorizedServicesAction(locationId, barberId, chosen))} className={primary}>
             {t("save")}
           </button>
-          <button type="button" onClick={() => setChosen([])} className="rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-700">
-            {t("allServices")}
-          </button>
+          <span className="text-xs text-zinc-500">{t("chosenCount", { count: chosen.length })}</span>
           {note}
         </div>
       </div>
     </div>
   );
+}
+
+function groupByCategory(services: AgendaService[], none: string): [string, AgendaService[]][] {
+  const groups = new Map<string, AgendaService[]>();
+  for (const s of services) {
+    const key = s.category?.trim() || none;
+    groups.set(key, [...(groups.get(key) ?? []), s]);
+  }
+  return [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]));
 }
 
 function ServiceTimesCard({ locationId, services }: { locationId: string; services: AgendaService[] }) {

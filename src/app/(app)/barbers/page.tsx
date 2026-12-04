@@ -10,7 +10,7 @@ import { listRoster } from "@/services/barbers/roster";
 import { getBarberSettings } from "@/services/barbers/settings";
 import { startOfBusinessDay, endOfBusinessDay, fmtDay, todayBusinessDate } from "@/lib/barbers/dates";
 import { db } from "@/db";
-import { locationServices } from "@/db/schema";
+import { barberAuthorizedServices, locationServices } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import LocationGate from "./_components/location-gate";
 import RosterChecklist from "./_components/roster-checklist";
@@ -70,7 +70,7 @@ export default async function BarbersLogPage({
 
   const today = todayBusinessDate();
 
-  const [barbersAtLocation, allServices, allPaymentMethods, favoriteServices, roster, todaysActivities, priceRows, settings, allProducts, register] = await Promise.all([
+  const [barbersAtLocation, allServices, allPaymentMethods, favoriteServices, roster, todaysActivities, priceRows, settings, allProducts, register, authorizedRows] = await Promise.all([
     listBarbersAtLocation(tenant.id, selectedLocation.id),
     listServices(tenant.id),
     listPaymentMethods(tenant.id),
@@ -85,6 +85,11 @@ export default async function BarbersLogPage({
     getBarberSettings(tenant.id),
     listProducts(tenant.id),
     getRegisterStatus(tenant.id, selectedLocation.id, today),
+    // Services each person may bill (none assigned = none, Brayan Dec 2026).
+    db
+      .select({ barberId: barberAuthorizedServices.barberId, serviceId: barberAuthorizedServices.serviceId })
+      .from(barberAuthorizedServices)
+      .where(eq(barberAuthorizedServices.tenantId, tenant.id)),
   ]);
   // Who can receive a service on credit: every active person (professionals and staff).
   const colleagues = (await listBarbers(tenant.id))
@@ -182,6 +187,7 @@ export default async function BarbersLogPage({
         favoriteServices={favoriteServices}
         priceMap={priceMap}
         effectiveRateMap={effectiveRateMap}
+        authorized={authorizedRows}
         initialActivities={todaysActivities}
         ivaRate={settings.ivaRate}
         colleagues={colleagues}

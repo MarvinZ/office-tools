@@ -167,15 +167,32 @@ export async function getFortnightSettlements(
 
   // Staff (cashiers, admin people) aren't settled as professionals: their
   // deductions go to the staff deductions account (services/barbers/staff-deductions).
+  // Staff who also provide services are settled for those services only
+  // (commissions, warranties, tips); their deductions stay in the staff account.
+  const ownServicesOnly = (input: Omit<BarberSettlementInput, "profile">): Omit<BarberSettlementInput, "profile"> => ({
+    lines: input.lines,
+    warrantyClawbacks: input.warrantyClawbacks,
+    tips: input.tips,
+    vales: [],
+    productCredit: [],
+  });
+  const didServices = (id: string) => {
+    const input = inputs.get(id);
+    return !!input && (input.lines.length > 0 || input.tips.length > 0);
+  };
   const rows: BarberSettlementRow[] = barberRows
-    .filter((b) => b.kind !== "staff")
-    .filter((b) => b.status === "active" || inputs.has(b.id))
-    .map((b) => ({
+    // Staff only show in a fortnight where they did services or got tips.
+    .filter((b) => (b.kind === "staff" ? b.providesServices && didServices(b.id) : b.status === "active" || inputs.has(b.id)))
+    .map((b) => {
+      const input = inputs.get(b.id) ?? { lines: [], vales: [], productCredit: [], tips: [] };
+      return { b, input: b.kind === "staff" ? ownServicesOnly(input) : input };
+    })
+    .map(({ b, input }) => ({
       barberId: b.id,
       barberName: `${b.firstName} ${b.lastName}`,
       ...computeBarberSettlement(
         {
-          ...(inputs.get(b.id) ?? { lines: [], vales: [], productCredit: [], tips: [] }),
+          ...input,
           profile: {
             appliesMaintenance: b.appliesMaintenance,
             ivaBaseRate: b.ivaBaseRate,

@@ -702,6 +702,10 @@ export const barbers = pgTable("barbers", {
   // charged shortfalls go to a deductions account applied to their pay
   // outside the system (NOURA, Dec 2026).
   kind: text("kind").notNull().default("professional"),
+  // Staff who also perform services (e.g. a cashier who does estética, Brayan
+  // Dec 2026): shown in Vender/Agenda and settled for their own services only;
+  // their deductions stay in the staff account.
+  providesServices: boolean("provides_services").notNull().default(false),
   // Other spellings of the name as cashiers write it in the daily closing
   // file ("Bryan", "Lesli"), matched exactly by the importer.
   aliases: text("aliases").array().notNull().default([]),

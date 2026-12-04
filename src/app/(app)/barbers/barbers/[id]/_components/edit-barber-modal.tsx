@@ -22,6 +22,7 @@ export default function EditBarberModal({ barber }: { barber: BarberWithRelation
   const [status, setStatus] = useState<"active" | "inactive">(barber.status);
   const [notes, setNotes] = useState(barber.notes ?? "");
   const [kind, setKind] = useState<"professional" | "staff">(barber.kind === "staff" ? "staff" : "professional");
+  const [providesServices, setProvidesServices] = useState(barber.providesServices);
   const [specialty, setSpecialty] = useState(barber.specialty ?? "");
 
   function handleSubmit(e: React.FormEvent) {
@@ -35,6 +36,7 @@ export default function EditBarberModal({ barber }: { barber: BarberWithRelation
         status,
         notes: notes || undefined,
         kind,
+        providesServices: kind === "staff" && providesServices,
         specialty,
       }));
       router.refresh();
@@ -90,6 +92,15 @@ export default function EditBarberModal({ barber }: { barber: BarberWithRelation
                     <option value="staff">{t("barberForm.kindStaff")}</option>
                   </select>
                   <p className="mt-1 text-xs text-zinc-400">{t("barberForm.kindHint")}</p>
+                  {kind === "staff" && (
+                    <label className="mt-2 flex items-start gap-2 text-sm text-zinc-700 dark:text-zinc-300">
+                      <input type="checkbox" checked={providesServices} onChange={(e) => setProvidesServices(e.target.checked)} className="mt-0.5" />
+                      <span>
+                        {t("barberForm.providesServices")}
+                        <span className="block text-xs text-zinc-400">{t("barberForm.providesServicesHint")}</span>
+                      </span>
+                    </label>
+                  )}
                 </div>
                 <div>
                   <label className={labelCls}>{t("barberForm.fieldSpecialty")}</label>

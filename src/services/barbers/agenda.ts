@@ -27,6 +27,7 @@ import {
   type BlockRow,
   type Conflict,
   type Interval,
+  serviceAuthorizationProblem,
 } from "@/lib/barbers/agenda";
 import { isDateString } from "@/lib/barbers/dates";
 import { BarbersError } from "@/lib/barbers/errors";
@@ -79,8 +80,8 @@ export type AgendaColumn = {
   working: Interval[] | null;
   blocks: AgendaBlock[];
   appointments: AgendaAppointment[];
-  /** Services this person may perform (ids); null = all. */
-  authorized: string[] | null;
+  /** Services this person may perform (ids); empty = none until an admin assigns them. */
+  authorized: string[];
   /** Still assigned to this location (false: only shown for their existing bookings). */
   assigned: boolean;
 };
@@ -201,7 +202,7 @@ export async function getAgendaDay(tenantId: string, locationId: string, date: s
         end: b.end,
       })),
       appointments: appointments.filter((a) => a.barberId === p.id),
-      authorized: list.length ? list : null,
+      authorized: list,
       assigned: true,
     };
   });
@@ -215,7 +216,7 @@ export async function getAgendaDay(tenantId: string, locationId: string, date: s
         working: [],
         blocks: [],
         appointments: appointments.filter((a) => a.barberId === o.id),
-        authorized: null,
+        authorized: [],
         assigned: false,
       });
     }
@@ -290,7 +291,8 @@ async function prepareAppointment(tenantId: string, actor: Actor, input: Appoint
   const byId = new Map(day.services.map((s) => [s.id, s]));
   const chosen = input.serviceIds.map((id) => byId.get(id));
   if (chosen.some((s) => !s)) throw new BarbersError("notFound");
-  if (column.authorized && input.serviceIds.some((id) => !column.authorized!.includes(id))) throw new BarbersError("serviceNotAuthorized");
+  const notAllowed = serviceAuthorizationProblem(column.authorized, input.serviceIds);
+  if (notAllowed) throw new BarbersError(notAllowed);
   const lines = chosen as AgendaService[];
   const minutes = totalMinutes(lines);
   const slot = { start: input.startMinute, end: Math.min(1440, input.startMinute + minutes) };

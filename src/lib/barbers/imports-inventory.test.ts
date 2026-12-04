@@ -167,3 +167,25 @@ describe("agenda edge cases", () => {
     expect(blocksOn("2026-12-10", [block({ dateTo: "2026-12-05" })])).toEqual([]);
   });
 });
+
+describe("Brayan Dec 2026 rules", () => {
+  it("an alias or full name wins over another person's first name", async () => {
+    const { matchPerson } = await import("./closing-import/normalize");
+    const people = [
+      { id: "guevara", names: ["GENESIS GUEVARA", "GENESIS", "GENESIS G"], firstNames: ["GENESIS"] },
+      { id: "salas", names: ["GENESIS SALAS"], firstNames: ["GENESIS"] },
+      { id: "brayan", names: ["BRAYAN RAMIREZ"], firstNames: ["BRAYAN"] },
+      { id: "maicol", names: ["MAICOL RAMIREZ"], firstNames: ["MAICOL"] },
+    ];
+    expect(matchPerson("Genesis", people)).toBe("guevara");
+    expect(matchPerson("genesis salas", people)).toBe("salas");
+    expect(matchPerson("BRAYAN", people)).toBe("brayan");
+    expect(matchPerson("RAMIREZ", people)).toBeNull();
+  });
+  it("only assigned services can be billed or booked; none assigned = none", async () => {
+    const { serviceAuthorizationProblem } = await import("./agenda");
+    expect(serviceAuthorizationProblem([], ["s1"])).toBe("noServicesAssigned");
+    expect(serviceAuthorizationProblem(["s1"], ["s1", "s2"])).toBe("serviceNotAuthorized");
+    expect(serviceAuthorizationProblem(["s1", "s2"], ["s2"])).toBeNull();
+  });
+});

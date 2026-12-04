@@ -65,19 +65,24 @@ export function normalizeAmount(value: unknown): number | null {
 }
 
 /** Barber identity for alias matching. */
-export type AliasCandidate = { id: string; names: string[] };
+/** names: full name and aliases; firstNames: bare first names, which only count when no full name or alias matches. */
+export type AliasCandidate = { id: string; names: string[]; firstNames?: string[] };
 
 /**
  * Match a name as written ("Bryan", "Lesli ") to one barber by exact match on
- * normalized first name, full name or any alias. Returns null when there's no
- * match or the match is ambiguous — the preview then asks for an alias rather
- * than the importer guessing.
+ * normalized full name or alias first, then on bare first name (so an alias
+ * like "GENESIS" on one person wins over another person whose first name is
+ * Genesis — Brayan, Dec 2026). Returns null when there's no match or it's
+ * ambiguous — the preview then asks rather than the importer guessing.
  */
 export function matchPerson(written: unknown, candidates: AliasCandidate[]): string | null {
   const key = normalizeText(written);
   if (!key) return null;
-  const hits = candidates.filter((c) => c.names.some((n) => normalizeText(n) === key));
-  return hits.length === 1 ? hits[0].id : null;
+  const same = (n: string) => normalizeText(n) === key;
+  const strong = candidates.filter((c) => c.names.some(same));
+  if (strong.length > 0) return strong.length === 1 ? strong[0].id : null;
+  const weak = candidates.filter((c) => (c.firstNames ?? []).some(same));
+  return weak.length === 1 ? weak[0].id : null;
 }
 
 /**

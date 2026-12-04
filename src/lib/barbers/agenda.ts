@@ -207,3 +207,12 @@ export function totalMinutes(services: BookedService[]): number {
 export function totalPrice(services: BookedService[]): number {
   return Math.round(services.reduce((n, s) => n + s.price * 100, 0)) / 100;
 }
+
+/**
+ * Which services a person may bill or book (Brayan, Dec 2026): only the ones
+ * an admin assigned them; none assigned = nothing until an admin does.
+ */
+export function serviceAuthorizationProblem(authorized: readonly string[], serviceIds: readonly string[]): "noServicesAssigned" | "serviceNotAuthorized" | null {
+  if (authorized.length === 0) return "noServicesAssigned";
+  return serviceIds.every((id) => authorized.includes(id)) ? null : "serviceNotAuthorized";
+}

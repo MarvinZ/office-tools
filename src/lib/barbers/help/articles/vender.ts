@@ -33,7 +33,7 @@ Si la administración le limitó a ciertas sucursales, solo podrá vender en esa
 2. En **Método de pago**, elija cómo pagó el cliente.
 3. En **Nombre del cliente**, busque por nombre o teléfono. Si el cliente no tiene ficha, puede tocar **Crear ficha para…**, escribir el teléfono y la fecha de nacimiento, y tocar **Crear y usar**. El cliente es opcional.
 4. Revise la **Fecha y hora**; normalmente ya está bien.
-5. Agregue los servicios tocando uno de **Más usados aquí** o buscándolo en **Servicio**. Puede cambiar el precio de cada línea o quitarla.
+5. Agregue los servicios tocando uno de **Más usados aquí** o buscándolo en **Servicio**. Puede cambiar el precio de cada línea o quitarla. Solo aparecen los servicios que ese profesional tiene asignados.
 6. Si se vendieron productos, elíjalos en **Agregar un producto…**, indique la cantidad y en **Comisión para** quién gana la comisión (por defecto, **El barbero de la factura**, o **Sin comisión**).
 7. Revise el **Total a cobrar** y toque **Registrar**. Verá un mensaje verde con lo que se guardó y la factura aparece en **Actividad de hoy**.
 
@@ -63,6 +63,8 @@ En la Agenda, cuando el cliente ya llegó, toque **Cobrar en Vender**. La factur
 ## Si algo sale mal
 
 - **Agregue al menos un servicio.**: la factura está vacía.
+- **Este profesional no tiene servicios asignados.**: la lista de servicios sale vacía; un administrador debe asignárselos en Catálogos → Configurar agenda.
+- **Ese colaborador no está autorizado para alguno de los servicios.**: quite ese servicio de la factura o elija a otra persona.
 - **Los montos del pago dividido deben sumar el total del ticket.**: corrija los montos del pago dividido.
 - **Un profesional no puede recibir a crédito su propio servicio.**: elija otra persona en el crédito o quítelo.
 - **No hay porcentaje de comisión o cargo de pago configurado para esto.**: avise a la administración para que revise el servicio, el profesional o el método de pago.
