@@ -18,6 +18,8 @@ import ActivityEntryForm from "./_components/activity-entry-form";
 import { listProducts } from "@/services/barbers/products";
 import { getRegisterStatus } from "@/services/barbers/cash-register";
 import Link from "next/link";
+import { getAppointment } from "@/services/barbers/agenda";
+import { CHARGEABLE } from "@/lib/barbers/agenda";
 
 export const dynamic = "force-dynamic";
 
@@ -27,10 +29,10 @@ import { PAGE_AREAS } from "@/lib/barbers/permissions";
 export default async function BarbersLogPage({
   searchParams,
 }: {
-  searchParams: Promise<{ locationId?: string }>;
+  searchParams: Promise<{ locationId?: string; appointment?: string }>;
 }) {
   const me = await requireBarbersPage(PAGE_AREAS["/barbers"]);
-  const [{ locationId }, tenant, t, user] = await Promise.all([
+  const [{ locationId, appointment: appointmentId }, tenant, t, user] = await Promise.all([
     searchParams,
     requireTenant(),
     getTranslations("barbers"),
@@ -94,6 +96,11 @@ export default async function BarbersLogPage({
   const activeServices = allServices.filter((s) => s.status === "active");
   const activePaymentMethods = allPaymentMethods.filter((m) => m.status === "active");
   const checkedInIds = new Set(roster.map((r) => r.barberId));
+  // Charging an agenda appointment (Agenda §8): prefill the ticket; its
+  // collaborator can be charged for even if not checked in today.
+  const appointment = appointmentId ? await getAppointment(tenant.id, appointmentId) : null;
+  const chargeable = appointment && appointment.locationId === selectedLocation.id && CHARGEABLE.includes(appointment.status) ? appointment : null;
+  if (chargeable) checkedInIds.add(chargeable.barberId);
   const checkedInBarbers = barbersAtLocation.filter((b) => checkedInIds.has(b.id));
 
   const priceMap = priceRows
@@ -148,7 +155,26 @@ export default async function BarbersLogPage({
         checkedInIds={Array.from(checkedInIds)}
       />
 
+      {appointmentId && !chargeable && (
+        <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+          {t("log.appointmentNotChargeable")}
+        </p>
+      )}
+
       <ActivityEntryForm
+        key={chargeable?.id ?? "ticket"}
+        appointment={
+          chargeable
+            ? {
+                id: chargeable.id,
+                barberId: chargeable.barberId,
+                clientId: chargeable.clientId,
+                customerName: chargeable.customerName,
+                startMinute: chargeable.startMinute,
+                services: chargeable.services.map((s) => ({ serviceId: s.serviceId, price: s.price })),
+              }
+            : null
+        }
         locationId={selectedLocation.id}
         barbers={checkedInBarbers}
         services={activeServices}

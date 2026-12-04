@@ -1,7 +1,9 @@
 import { and, eq, inArray } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { db } from "@/db";
-import { barberActivities, barbers, barberTicketPayments, barberVouchers, paymentMethods, productCustomerSales, services } from "@/db/schema";
+import { barberActivities, barberAppointments, barbers, barberTicketPayments, barberVouchers, paymentMethods, productCustomerSales, services } from "@/db/schema";
+import { CHARGEABLE } from "@/lib/barbers/agenda";
+import { stockDeltaStatements } from "./inventory";
 import { methodKind } from "@/lib/barbers/cash-register";
 import { prepareActivityBatch } from "./activities";
 import { prepareCustomerSale } from "./product-commissions";
@@ -38,6 +40,8 @@ export type TicketInput = {
    * line). No money comes in: it's charged to a credit payment method.
    */
   creditTo?: string | null;
+  /** Charged from an agenda appointment (Agenda §8): it becomes "charged" in the same batch. */
+  appointmentId?: string | null;
   customerName?: string;
   performedAt?: string; // ISO datetime; defaults to now
   services: { serviceId: string; priceCharged: number }[];
@@ -60,6 +64,16 @@ export async function logTicket(tenantId: string, userId: string, input: TicketI
     if (!receiver || !performer) throw new BarbersError("notFound");
     creditReceiver = { id: receiver.id, performerName: `${performer.firstName} ${performer.lastName}`.trim() };
     input = { ...input, paymentMethodId: await creditMethodId(tenantId, userId) };
+  }
+  if (input.appointmentId) {
+    const [appointment] = await db
+      .select({ status: barberAppointments.status, locationId: barberAppointments.locationId })
+      .from(barberAppointments)
+      .where(and(eq(barberAppointments.tenantId, tenantId), eq(barberAppointments.id, input.appointmentId)))
+      .limit(1);
+    if (!appointment || appointment.locationId !== input.locationId) throw new BarbersError("notFound");
+    // Never charged twice (a charged appointment is final).
+    if (!(CHARGEABLE as string[]).includes(appointment.status)) throw new BarbersError("appointmentNotChargeable");
   }
   const performedAt = input.performedAt ?? new Date().toISOString();
   const saleDate = businessDateOf(new Date(performedAt));
@@ -164,6 +178,20 @@ export async function logTicket(tenantId: string, userId: string, input: TicketI
     ...(saleValues.length ? [db.insert(productCustomerSales).values(saleValues).returning()] : []),
     db.insert(barberTicketPayments).values(paymentValues),
     ...(creditValues.length ? [db.insert(barberVouchers).values(creditValues)] : []),
+    // Products sold leave the location's stock (inventory, Dec 2026).
+    ...saleValues.flatMap((s) =>
+      s.locationId
+        ? stockDeltaStatements({ tenantId, productId: s.productId, locationId: s.locationId, delta: -s.quantity, kind: "sale", refId: s.id as string, userId })
+        : []
+    ),
+    ...(input.appointmentId
+      ? [
+          db
+            .update(barberAppointments)
+            .set({ status: "charged", ticketId, updatedBy: userId, updatedAt: new Date() })
+            .where(and(eq(barberAppointments.tenantId, tenantId), eq(barberAppointments.id, input.appointmentId))),
+        ]
+      : []),
   ];
   const results = (await db.batch(statements as unknown as Parameters<typeof db.batch>[0])) as unknown as unknown[][];
   const activities = (activityValues.length ? results[0] : []) as (typeof barberActivities.$inferSelect)[];

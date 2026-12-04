@@ -627,6 +627,10 @@ export const services = pgTable("services", {
   name: text("name").notNull(),
   category: text("category"),
   defaultCommissionRate: numeric("default_commission_rate", { precision: 5, scale: 4 }).notNull(),
+  // Agenda (Dec 2026): main time plus preparation and finishing, in minutes.
+  durationMinutes: integer("duration_minutes").notNull().default(30),
+  prepMinutes: integer("prep_minutes").notNull().default(0),
+  finishMinutes: integer("finish_minutes").notNull().default(0),
   status: serviceStatusEnum("status").notNull().default("active"),
   tags: text("tags").array().notNull().default([]),
   createdBy: text("created_by").notNull(),
@@ -1044,6 +1048,18 @@ export const products = pgTable("products", {
   commissionAmount: numeric("commission_amount", { precision: 12, scale: 2 }).notNull().default("0"),
   // "Gravar con IVA": the shop's IVA % is added on top of the price.
   chargesIva: boolean("charges_iva").notNull().default(false),
+  // Inventory import (Dec 2026): identifiers and catalog data. Existing
+  // products are recognized by SKU, barcode or internal code.
+  sku: text("sku"),
+  internalCode: text("internal_code"),
+  barcode: text("barcode"),
+  description: text("description"),
+  category: text("category"),
+  brand: text("brand"),
+  supplier: text("supplier"),
+  cost: numeric("cost", { precision: 12, scale: 2 }),
+  cardPrice: numeric("card_price", { precision: 12, scale: 2 }), // informative
+  unit: text("unit"),
   status: productStatusEnum("status").notNull().default("active"),
   tags: text("tags").array().notNull().default([]),
   createdBy: text("created_by").notNull(),
@@ -1244,10 +1260,189 @@ export const barberClients = pgTable("barber_clients", {
   email: text("email"),
   birthDate: date("birth_date"),
   notes: text("notes"),
+  // Client import (Dec 2026).
+  idType: text("id_type"),
+  idNumber: text("id_number"),
+  origin: text("origin"), // how they found NOURA
+  locationId: text("location_id"),
+  status: text("status").notNull().default("active"), // active | inactive
+  importId: text("import_id"), // the bulk import that created it
   createdBy: text("created_by").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+
+// ── Bulk imports: clients and products/inventory (NOURA, Dec 2026) ──────────
+// One row per confirmed import. `rows` keeps each file row's outcome (for the
+// results and the errors file); `undo` what's needed to revert it (created
+// ids, previous values, stock before). Reverting is only allowed while nothing
+// later depends on it (services/barbers/*-import.ts).
+export const barberBulkImports = pgTable("barber_bulk_imports", {
+  id: text("id").primaryKey(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
+  kind: text("kind").notNull(), // clients | products
+  fileName: text("file_name").notNull(),
+  fileHash: text("file_hash").notNull(),
+  locationId: text("location_id"),
+  mode: text("mode"), // products: new | add | count | update
+  status: text("status").notNull().default("imported"), // imported | reverted
+  counts: jsonb("counts").notNull(),
+  rows: jsonb("rows").notNull(),
+  undo: jsonb("undo").notNull(),
+  createdBy: text("created_by").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  revertedAt: timestamp("reverted_at"),
+  revertedBy: text("reverted_by"),
+  revertReason: text("revert_reason"),
+});
+
+// ── Inventory (NOURA products & inventory, Dec 2026) ─────────────────────────
+// Stock per product and location. Every change is a movement (imports, sales,
+// voided sales, reverts), so the balance can always be explained.
+export const productStock = pgTable("product_stock", {
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
+  productId: text("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  locationId: text("location_id").notNull().references(() => locations.id, { onDelete: "cascade" }),
+  quantity: numeric("quantity", { precision: 12, scale: 3 }).notNull().default("0"),
+  minStock: numeric("min_stock", { precision: 12, scale: 3 }),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (t) => [primaryKey({ columns: [t.tenantId, t.productId, t.locationId] })]);
+
+export const productStockMovements = pgTable("product_stock_movements", {
+  id: text("id").primaryKey(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
+  productId: text("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  locationId: text("location_id").notNull().references(() => locations.id, { onDelete: "cascade" }),
+  // import_initial | import_add | import_count | sale | sale_reversal | import_revert
+  kind: text("kind").notNull(),
+  quantity: numeric("quantity", { precision: 12, scale: 3 }).notNull(), // signed change
+  refId: text("ref_id"), // the sale (product_customer_sales.id) when it comes from one
+  importId: text("import_id"),
+  note: text("note"),
+  createdBy: text("created_by").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (t) => [index("product_stock_movements_product_idx").on(t.tenantId, t.productId, t.locationId)]);
+
+// ── Agenda (NOURA Agenda v0.2, Dec 2026) ─────────────────────────────────────
+// Times are minutes from midnight, Costa Rica time (lib/barbers/agenda.ts), on
+// a business date: no time-zone arithmetic anywhere in the agenda.
+
+// Opening hours per location and weekday (0 = Sunday). No row = the default
+// (Mon–Sat 9–19, Sun 10–16); open/close null = closed that weekday.
+export const barberLocationHours = pgTable("barber_location_hours", {
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
+  locationId: text("location_id").notNull().references(() => locations.id, { onDelete: "cascade" }),
+  weekday: integer("weekday").notNull(),
+  openMinute: integer("open_minute"),
+  closeMinute: integer("close_minute"),
+}, (t) => [primaryKey({ columns: [t.tenantId, t.locationId, t.weekday] })]);
+
+// Holidays, extraordinary closings and temporary special hours for a date range.
+// open/close null = closed those days.
+export const barberLocationClosures = pgTable("barber_location_closures", {
+  id: text("id").primaryKey(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
+  locationId: text("location_id").notNull().references(() => locations.id, { onDelete: "cascade" }),
+  dateFrom: date("date_from").notNull(),
+  dateTo: date("date_to").notNull(),
+  openMinute: integer("open_minute"),
+  closeMinute: integer("close_minute"),
+  note: text("note"),
+  createdBy: text("created_by").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// A collaborator's working hours: weekday + location + time range, permanent
+// (no dates) or temporary (validFrom/validTo). Temporary rows win over the
+// permanent ones on the days they cover. Nobody configured = works whenever
+// the location is open. Absences are agenda blocks.
+export const barberSchedules = pgTable("barber_schedules", {
+  id: text("id").primaryKey(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
+  barberId: text("barber_id").notNull().references(() => barbers.id, { onDelete: "cascade" }),
+  locationId: text("location_id").notNull().references(() => locations.id, { onDelete: "cascade" }),
+  weekday: integer("weekday").notNull(),
+  startMinute: integer("start_minute").notNull(),
+  endMinute: integer("end_minute").notNull(),
+  validFrom: date("valid_from"),
+  validTo: date("valid_to"),
+  createdBy: text("created_by").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// The services a collaborator may perform. Nobody listed = every active service.
+export const barberAuthorizedServices = pgTable("barber_authorized_services", {
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
+  barberId: text("barber_id").notNull().references(() => barbers.id, { onDelete: "cascade" }),
+  serviceId: text("service_id").notNull().references(() => services.id, { onDelete: "cascade" }),
+}, (t) => [primaryKey({ columns: [t.tenantId, t.barberId, t.serviceId] })]);
+
+// Lunch, breaks, leave, vacation, meetings… One row covers a date range
+// (dateTo null = open-ended), optionally only some weekdays (a weekly lunch),
+// for a time range or the whole day. skipDates removes single dates from a
+// repeating block. Never deleted physically (deletedAt + reason).
+export const barberAgendaBlocks = pgTable("barber_agenda_blocks", {
+  id: text("id").primaryKey(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
+  locationId: text("location_id").notNull().references(() => locations.id),
+  barberId: text("barber_id").notNull().references(() => barbers.id),
+  kind: text("kind").notNull(), // lunch | break | leave | vacation | meeting | other
+  dateFrom: date("date_from").notNull(),
+  dateTo: date("date_to"),
+  weekdays: integer("weekdays").array(),
+  startMinute: integer("start_minute"),
+  endMinute: integer("end_minute"),
+  reason: text("reason"),
+  skipDates: date("skip_dates").array().notNull().default([]),
+  deletedAt: timestamp("deleted_at"),
+  deletedBy: text("deleted_by"),
+  deleteReason: text("delete_reason"),
+  createdBy: text("created_by").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedBy: text("updated_by"),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const barberAppointments = pgTable("barber_appointments", {
+  id: text("id").primaryKey(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
+  locationId: text("location_id").notNull().references(() => locations.id),
+  barberId: text("barber_id").notNull().references(() => barbers.id),
+  clientId: text("client_id"),
+  customerName: text("customer_name").notNull(),
+  customerPhone: text("customer_phone"),
+  businessDate: date("business_date").notNull(),
+  startMinute: integer("start_minute").notNull(),
+  endMinute: integer("end_minute").notNull(),
+  // pending | confirmed | arrived | in_progress | finished | charged | cancelled | no_show
+  status: text("status").notNull().default("pending"),
+  estimatedPrice: numeric("estimated_price", { precision: 12, scale: 2 }).notNull().default("0"),
+  notes: text("notes"),
+  origin: text("origin"), // phone, walk-in, WhatsApp, Instagram…
+  statusReason: text("status_reason"), // why it was cancelled
+  overlapReason: text("overlap_reason"), // admin-authorized overlap
+  overlapBy: text("overlap_by"),
+  ticketId: text("ticket_id"), // the sale it was charged in
+  createdBy: text("created_by").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedBy: text("updated_by"),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (t) => [index("barber_appointments_day_idx").on(t.tenantId, t.locationId, t.businessDate)]);
+
+// Services booked in an appointment, with the times and price at booking.
+export const barberAppointmentServices = pgTable("barber_appointment_services", {
+  id: text("id").primaryKey(),
+  tenantId: text("tenant_id").notNull().references(() => tenants.id),
+  appointmentId: text("appointment_id").notNull().references(() => barberAppointments.id, { onDelete: "cascade" }),
+  serviceId: text("service_id").notNull().references(() => services.id),
+  serviceName: text("service_name").notNull(),
+  durationMinutes: integer("duration_minutes").notNull(),
+  prepMinutes: integer("prep_minutes").notNull().default(0),
+  finishMinutes: integer("finish_minutes").notNull().default(0),
+  price: numeric("price", { precision: 12, scale: 2 }).notNull(),
+  position: integer("position").notNull(),
+});
+
 
 // ── Webhooks ──────────────────────────────────────────────────────────────────
 // A generic inbound-webhook receiver: one endpoint per tenant, HMAC-SHA256

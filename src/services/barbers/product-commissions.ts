@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { barbers, locations, paymentMethods, productCustomerSales, products } from "@/db/schema";
 import { getBarberSettings } from "./settings";
 import { getActiveShiftId, payCommissionsFromRegister } from "./cash-register";
+import { stockDeltaStatements } from "./inventory";
 import { productSaleFigures, summarizeProductClosing, type ProductClosingSummary } from "@/lib/barbers/product-commissions";
 import { isDateString } from "@/lib/barbers/dates";
 import { BarbersError } from "@/lib/barbers/errors";
@@ -26,7 +27,12 @@ export type CustomerSaleInput = {
 
 export async function createCustomerSale(tenantId: string, userId: string, input: CustomerSaleInput) {
   const values = await prepareCustomerSale(tenantId, userId, input);
-  const [row] = await db.insert(productCustomerSales).values(values).returning();
+  const [[row]] = await db.batch([
+    db.insert(productCustomerSales).values(values).returning(),
+    ...(values.locationId
+      ? stockDeltaStatements({ tenantId, productId: values.productId, locationId: values.locationId, delta: -values.quantity, kind: "sale", refId: values.id, userId })
+      : []),
+  ] as unknown as Parameters<typeof db.batch>[0]) as unknown as [(typeof productCustomerSales.$inferSelect)[]];
   return row;
 }
 
@@ -99,7 +105,7 @@ export async function prepareCustomerSale(
 }
 
 /** Only while its commission is unpaid: a paid commission is history. */
-export async function deleteCustomerSale(tenantId: string, id: string) {
+export async function deleteCustomerSale(tenantId: string, id: string, userId = "system") {
   const [row] = await db
     .select()
     .from(productCustomerSales)
@@ -107,7 +113,13 @@ export async function deleteCustomerSale(tenantId: string, id: string) {
     .limit(1);
   if (!row) return null;
   if (row.commissionPaidAt) throw new BarbersError("commissionAlreadyPaid");
-  await db.delete(productCustomerSales).where(and(eq(productCustomerSales.tenantId, tenantId), eq(productCustomerSales.id, id)));
+  await db.batch([
+    db.delete(productCustomerSales).where(and(eq(productCustomerSales.tenantId, tenantId), eq(productCustomerSales.id, id))),
+    // The units go back to the shelf.
+    ...(row.locationId
+      ? stockDeltaStatements({ tenantId, productId: row.productId, locationId: row.locationId, delta: row.quantity, kind: "sale_reversal", refId: row.id, userId })
+      : []),
+  ] as unknown as Parameters<typeof db.batch>[0]);
   return row;
 }
 

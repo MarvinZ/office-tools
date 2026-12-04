@@ -32,6 +32,7 @@ export default async function AuditList({
   const t = await getTranslations("barbers.audit");
   const ts = await getTranslations("barbers.activityStatus.status");
   const tx = await getTranslations("barbers.expenses");
+  const ta = await getTranslations("barbers.agenda");
 
   if (entries.length === 0) {
     return <p className="rounded-xl border border-zinc-200 p-4 text-sm text-zinc-400 dark:border-zinc-800">{t("empty")}</p>;
@@ -41,6 +42,7 @@ export default async function AuditList({
     if (v == null || v === "") return "—";
     if (typeof v === "boolean") return t(v ? "yes" : "no");
     if (e.action === "activity.status" && field === "status" && typeof v === "string") return ts(v);
+    if (e.action === "appointment.status" && field === "status" && typeof v === "string") return ta(`status.${v}`);
     if (e.action.startsWith("expense.") && typeof v === "string") {
       if (field === "status") return tx(`status.${v}`);
       if (field === "category") return tx(`categories.${v}`);
@@ -56,7 +58,14 @@ export default async function AuditList({
     const values: Record<string, string | number> = {};
     for (const [k, v] of Object.entries(s)) {
       if (v == null) continue;
-      values[k] = SUMMARY_MONEY.has(k) && typeof v === "number" ? fmtColones(v) : v;
+      values[k] =
+        SUMMARY_MONEY.has(k) && typeof v === "number"
+          ? fmtColones(v)
+          : e.action.startsWith("block.") && k === "kind" && typeof v === "string"
+            ? ta(`blockKind.${v}`)
+            : e.action.startsWith("products.") && k === "mode" && typeof v === "string"
+              ? t(`importModes.${v}`)
+              : v;
     }
     return t(`actions.${e.action}`, values);
   }
