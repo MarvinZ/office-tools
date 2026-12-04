@@ -6,10 +6,11 @@ import { revalidatePath } from "next/cache";
 import { updateEmployee } from "@/services/employees/employees";
 import { addEmployeeDocument, deleteEmployeeDocument } from "@/services/employees/employee-documents";
 import { requireTenant } from "@/services/tenants";
+import { actionError } from "@/lib/action-error";
 
 export async function updateEmployeeAction(employeeId: string, formData: FormData) {
   const [user, tenant] = await Promise.all([currentUser(), requireTenant()]);
-  if (!user) return { error: "Not authenticated." };
+  if (!user) return actionError("notAuthenticated");
 
   let avatarUrl: string | undefined;
   const avatarFile = formData.get("avatar") as File | null;
@@ -60,13 +61,13 @@ export async function updateEmployeeAction(employeeId: string, formData: FormDat
 
 export async function uploadEmployeeDocumentAction(employeeId: string, formData: FormData) {
   const { userId } = await auth();
-  if (!userId) return { error: "Not authenticated." };
+  if (!userId) return actionError("notAuthenticated");
 
   const file = formData.get("file") as File;
   const name = (formData.get("name") as string | null)?.trim() || file.name;
   const type = (formData.get("type") as "contract" | "id_document" | "other") ?? "other";
 
-  if (!file || file.size === 0) return { error: "No file provided." };
+  if (!file || file.size === 0) return actionError("noFile");
 
   const tenant = await requireTenant();
   const blob = await put(
@@ -83,7 +84,7 @@ export async function uploadEmployeeDocumentAction(employeeId: string, formData:
 
 export async function deleteEmployeeDocumentAction(employeeId: string, documentId: string) {
   const { userId } = await auth();
-  if (!userId) return { error: "Not authenticated." };
+  if (!userId) return actionError("notAuthenticated");
 
   const tenant = await requireTenant();
   await deleteEmployeeDocument(tenant.id, documentId);

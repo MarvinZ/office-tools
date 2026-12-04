@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { clearWebhookEventsAction } from "../actions";
-import { VERIFICATION_STATUS_CONFIG } from "../_mock/data";
+import { VERIFICATION_STATUS_CONFIG } from "../_constants/data";
 import type { WebhookEventRow } from "@/services/webhooks/webhooks";
 
 export default function EventListClient({ events }: { events: WebhookEventRow[] }) {

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireTenant } from "@/services/tenants";
 import { getClient } from "@/services/clients/clients";
-import { STATUS_CONFIG } from "../_mock/data";
+import { STATUS_CONFIG } from "../_constants/data";
 import ClientTabs from "./_components/client-tabs";
 import EditClientModal from "./_components/edit-client-modal";
 

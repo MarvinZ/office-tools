@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Send, Copy, Download, Pencil, CheckCircle, XCircle } from "lucide-react";
 import type { QuoteUI, QuoteInput, QuoteStatusTransition } from "@/services/quotes/quotes";
-import { STATUS_CONFIG } from "../../_mock/data";
+import { STATUS_CONFIG } from "../../_constants/data";
 import { updateQuoteStatusAction, updateQuoteAction } from "../actions";
 import EditQuoteModal from "./edit-quote-modal";
 

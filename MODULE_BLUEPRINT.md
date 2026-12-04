@@ -36,7 +36,7 @@ export const <module>s = pgTable("<module>s", {
   id: text("id").primaryKey(),                    // app-generated crypto.randomUUID(), NOT a DB default
   tenantId: text("tenant_id").notNull().references(() => tenants.id),
   // ...module fields. Free-text "enum-ish" fields (e.g. industry) are just text,
-  // with options living in _mock/data.ts, not a pg enum.
+  // with options living in _constants/data.ts, not a pg enum.
   // numeric money fields: numeric("x", { precision: 12, scale: 2 }) — comes back as STRING from the driver
   createdBy: text("created_by").notNull(),        // Clerk user id, not a FK
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -121,7 +121,7 @@ export async function update<Module>Action(id: string, data: Partial<<Module>Inp
 src/app/(app)/<module>/
   actions.ts                              — create action
   page.tsx                                 — server list page: getTranslations + requireTenant + list<Module>s
-  _mock/data.ts                            — REAL constants (enums/STATUS_CONFIG/option arrays), not mock data
+  _constants/data.ts                       — constants (enums/STATUS_CONFIG/option arrays)
   _components/
     <module>-list-client.tsx               — "use client", local useState filters (search/status/etc), client-side filtering, table with status pill + Link to [id]
     <module>-form.tsx                      — shared create/edit form. Plain useState per field, NOT react-hook-form/zod. `initial?: Partial<Input> & {id?}` prop toggles add/edit copy. Sectioned (e.g. Company/Financial/Address/Tags) via a `sectionCls` label style.
@@ -138,15 +138,14 @@ Note: when wiring Notes, make sure an actual add-note composer UI exists consumi
 `addNoteAction`/`deleteNoteAction` — in the clients module this was easy to leave as
 scaffold-only (actions exist, no UI calls them). Don't repeat that gap unless intentional.
 
-## 5. `_mock/data.ts`
+## 5. `_constants/data.ts`
 
-Despite the folder name, this holds **real constants**, not fake/demo data:
+Shared constants for the module's UI (the folder was called `_mock/` until Dec 2026):
 - Status/enum literal union types
 - `STATUS_CONFIG: Record<Status, {color, dot}>` — Tailwind class strings for pills
 - Option arrays (e.g. `PAYMENT_TERMS_OPTIONS`, `INDUSTRIES`)
 
-Any `MOCK_*` fleshed-out fake-entity arrays are leftover/dead from pre-DB scaffolding —
-don't replicate those for a new module, just the enums/config/options.
+No fake data here: entities come from the DB via `services/*`.
 
 ## 6. Tools registration (gating — no schema changes needed)
 
@@ -200,7 +199,7 @@ src/services/<module>/<module>.ts                   — single file, tenantId-fi
 src/app/(app)/<module>/
   actions.ts
   page.tsx
-  _mock/data.ts
+  _constants/data.ts
   _components/
     <module>-list-client.tsx
     <module>-form.tsx

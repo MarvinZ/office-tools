@@ -65,7 +65,9 @@ export default async function AuditList({
             ? ta(`blockKind.${v}`)
             : e.action.startsWith("products.") && k === "mode" && typeof v === "string"
               ? t(`importModes.${v}`)
-              : v;
+              : e.action === "inventory.changed" && k === "kind" && typeof v === "string"
+                ? t(`inventoryKinds.${v}`)
+                : v;
     }
     return t(`actions.${e.action}`, values);
   }

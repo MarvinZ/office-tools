@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { getAsset } from "@/services/assets/assets";
 import { listEmployees, fullName } from "@/services/employees/employees";
 import { requireTenant } from "@/services/tenants";
-import { STATUS_CONFIG } from "../_mock/data";
+import { STATUS_CONFIG } from "../_constants/data";
 import AssetTabs from "./_components/asset-tabs";
 import EditAssetModal from "./_components/edit-asset-modal";
 

@@ -75,7 +75,23 @@
     "notApplicable": "—",
     "added": "Added",
     "noDepartment": "No department",
-    "saveChanges": "Save changes"
+    "saveChanges": "Save changes",
+    "errors": {
+      "notAuthenticated": "Your session expired. Please sign in again.",
+      "noFile": "No file was chosen.",
+      "onlySpreadsheets": "Only .xlsx or .xls files are accepted.",
+      "onlyImages": "Only image files are accepted.",
+      "batchNotFound": "Batch not found.",
+      "batchProcessed": "This batch has already been processed.",
+      "uploadNotFound": "The uploaded file wasn't found.",
+      "noRows": "The file has no rows.",
+      "queueFailed": "Couldn't queue the emails. Please try again.",
+      "emailRequired": "Email is required.",
+      "pageTitle": "Something went wrong",
+      "pageBody": "The action couldn't be completed. Please try again; if it keeps happening, let us know.",
+      "reference": "Reference: {digest}",
+      "retry": "Try again"
+    }
   },
   "assets": {
     "page": {
@@ -862,7 +878,8 @@
         "progress": "{percent}% of goal",
         "reservations": "Today's bookings",
         "nextAppointment": "Next appointment",
-        "services": "{count, plural, =1 {1 service} other {# services}}"
+        "services": "{count, plural, =1 {1 service} other {# services}}",
+        "noMoreAppointments": "No more appointments today."
       },
       "dayMessage": {
         "closedToday": "The shop is closed today per the configured days.",
@@ -896,7 +913,8 @@
         "productUnits": "{count, plural, =1 {1 unit} other {# units}}",
         "newReturning": "{new} new, {returning} returning",
         "clientsVsPrevious": "{percent} vs. last month",
-        "unidentified": "{count, plural, =1 {1 service without a client} other {# services without a client}}"
+        "unidentified": "{count, plural, =1 {1 service without a client} other {# services without a client}}",
+        "reservationsHint": "This month's appointments, upcoming included"
       },
       "goal": {
         "title": "Monthly goal",
@@ -1715,6 +1733,10 @@
           "hours": "Location hours or closures changed",
           "schedule": "Collaborator schedule changed",
           "services": "Agenda services or durations changed"
+        },
+        "inventory": {
+          "changed": "{kind}: {product}, {quantity} ({location})",
+          "minStock": "Minimum stock changed to {minStock}"
         }
       },
       "importModes": {
@@ -1722,6 +1744,11 @@
         "add": "Add stock",
         "count": "Physical count",
         "update": "Update data"
+      },
+      "inventoryKinds": {
+        "purchase": "Purchase",
+        "adjustment": "Stock adjustment",
+        "transfer": "Transfer"
       }
     },
     "tabImports": "Imports",
@@ -2010,7 +2037,8 @@
       "chooseImportMode": "Choose the import type.",
       "importNotRevertible": "It can't be reverted anymore: there were later sales, movements or changes on those records.",
       "importAlreadyReverted": "This import was already reverted.",
-      "noRowsToImport": "There are no rows to save (all have errors, are for review or skipped)."
+      "noRowsToImport": "There are no rows to save (all have errors, are for review or skipped).",
+      "notEnoughStock": "Not enough stock: {available} left."
     },
     "tabGroupProducts": "Products",
     "tabGroupReports": "Cash & reports",
@@ -2719,9 +2747,46 @@
         "sale_reversal": "Sale deleted",
         "import_initial": "Initial stock",
         "import_add": "Stock in (import)",
-        "import_count": "Count (import)"
+        "import_count": "Count (import)",
+        "purchase": "Purchase",
+        "adjustment": "Adjustment",
+        "transfer_out": "Transfer (out)",
+        "transfer_in": "Transfer (in)"
       },
-      "countHint": "Products sold to collaborators on credit don't take stock out (they have no location)."
+      "countHint": "Products sold to collaborators on credit don't take stock out (they have no location).",
+      "changeTitle": "Manual change",
+      "change": {
+        "purchase": "Purchase received",
+        "adjustment": "Adjustment",
+        "transfer": "Transfer"
+      },
+      "changeHint": {
+        "purchase": "Goods arriving at a location (bought from a supplier).",
+        "adjustment": "Corrects stock with a reason: damaged, internal use, loss, count…",
+        "transfer": "Moves stock from one location to another."
+      },
+      "searchProduct": "Search…",
+      "fromLocation": "From",
+      "toLocation": "To",
+      "reason": "Reason",
+      "reasons": {
+        "damaged": "Damaged",
+        "internalUse": "Internal use",
+        "lost": "Lost or missing",
+        "countCorrection": "Count correction",
+        "expired": "Expired",
+        "other": "Other"
+      },
+      "direction": "Direction",
+      "directionOut": "Out (subtract)",
+      "directionIn": "In (add)",
+      "notePurchase": "Supplier / invoice (optional)",
+      "note": "Note",
+      "saving": "Saving…",
+      "saveChange": "Save change",
+      "changeSaved": "Change saved.",
+      "formIncomplete": "Choose a product, a location and a quantity above zero.",
+      "errorGeneric": "Couldn't save."
     },
     "agenda": {
       "title": "Agenda",

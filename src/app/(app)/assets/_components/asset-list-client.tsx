@@ -6,7 +6,7 @@ import { Search, LayoutGrid, List } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { AssetWithEmployee } from "@/services/assets/assets";
 import { fullName } from "@/lib/employee-utils";
-import { STATUS_CONFIG, ASSET_CATEGORIES } from "../_mock/data";
+import { STATUS_CONFIG, ASSET_CATEGORIES } from "../_constants/data";
 
 type AssetStatus = AssetWithEmployee["status"];
 type AssetCategory = AssetWithEmployee["category"];

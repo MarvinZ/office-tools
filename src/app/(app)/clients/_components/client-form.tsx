@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import type { ClientInput } from "@/services/clients/clients";
-import type { ClientStatus, PaymentTerms } from "../_mock/data";
-import { INDUSTRIES, PAYMENT_TERMS_OPTIONS } from "../_mock/data";
+import type { ClientStatus, PaymentTerms } from "../_constants/data";
+import { INDUSTRIES, PAYMENT_TERMS_OPTIONS } from "../_constants/data";
 
 const CURRENCIES = ["USD", "CRC", "EUR"];
 const STATUSES: ClientStatus[] = ["active", "inactive", "prospect", "blocked"];

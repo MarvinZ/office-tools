@@ -94,6 +94,14 @@ export type ClientPlan = {
   counts: { create: number; update: number; merge: number; skip: number; review: number; error: number; warnings: number };
 };
 
+/** The same phone, email or ID written differently ("+506 8888-1111" vs "88881111") isn't a change. */
+function sameValue(k: WritableKey, now: unknown, next: unknown): boolean {
+  if (k === "phone") return phoneKey(now as string | null) === phoneKey(next as string | null);
+  if (k === "email") return emailKey(now as string | null) === emailKey(next as string | null);
+  if (k === "idNumber") return idKey(now as string | null) === idKey(next as string | null);
+  return String(now ?? "") === String(next ?? "");
+}
+
 export function planClientImport(input: {
   sheet: SheetRows;
   mapping: ColumnMapping<ClientField>;
@@ -203,7 +211,7 @@ export function planClientImport(input: {
       if (decision === "merge") {
         if (k === "notes" && now && now !== next && !String(now).includes(String(next))) changes.notes = [now, `${now}\n${next}`];
         else if (now == null || now === "") changes[k] = [now, next];
-      } else if (String(now ?? "") !== String(next)) changes[k] = [now, next];
+      } else if (!sameValue(k, now, next)) changes[k] = [now, next];
     }
     return { row, values, action: Object.keys(changes).length === 0 ? "skip" : decision, issues, duplicate, changes };
   });

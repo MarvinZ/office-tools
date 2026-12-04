@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lt, lte, or } from "drizzle-orm";
 import { db } from "@/db";
 import {
   barberAgendaBlocks,
@@ -221,6 +221,35 @@ export async function getAgendaDay(tenantId: string, locationId: string, date: s
     }
   }
   return { date, locationId, open, columns, services: catalog };
+}
+
+/**
+ * Panel figures: today's bookings, the next one still to come, and the month's
+ * bookings, upcoming ones included (cancelled and no-shows left out). All
+ * locations when locationId is null. nextMonthFrom is exclusive.
+ */
+export async function getAgendaSummary(tenantId: string, opts: { today: string; monthFrom: string; nextMonthFrom: string; nowMinute: number; locationId: string | null }) {
+  const loc = opts.locationId ? eq(barberAppointments.locationId, opts.locationId) : undefined;
+  const rows = await db
+    .select({
+      id: barberAppointments.id,
+      businessDate: barberAppointments.businessDate,
+      startMinute: barberAppointments.startMinute,
+      status: barberAppointments.status,
+      customerName: barberAppointments.customerName,
+      locationId: barberAppointments.locationId,
+      barberFirst: barbers.firstName,
+      barberLast: barbers.lastName,
+    })
+    .from(barberAppointments)
+    .innerJoin(barbers, and(eq(barbers.id, barberAppointments.barberId), eq(barbers.tenantId, tenantId)))
+    .where(and(eq(barberAppointments.tenantId, tenantId), loc, gte(barberAppointments.businessDate, opts.monthFrom), lt(barberAppointments.businessDate, opts.nextMonthFrom)))
+    .orderBy(asc(barberAppointments.startMinute));
+  const booked = rows.filter((r) => r.status !== "cancelled" && r.status !== "no_show");
+  const today = booked.filter((r) => r.businessDate === opts.today);
+  const n = today.find((r) => r.startMinute >= opts.nowMinute && !FINAL.includes(r.status as AppointmentStatus));
+  const next = n ? { startMinute: n.startMinute, customerName: n.customerName, locationId: n.locationId, barberName: `${n.barberFirst} ${n.barberLast}`.trim() } : null;
+  return { todayCount: today.length, monthCount: booked.length, next };
 }
 
 /** Appointments in a date range at a location (week and month views). */

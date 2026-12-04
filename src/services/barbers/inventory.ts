@@ -2,6 +2,8 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { db } from "@/db";
 import { locations, products, productStock, productStockMovements } from "@/db/schema";
+import { BarbersError } from "@/lib/barbers/errors";
+import { stockChangeProblem, type StockChange } from "@/lib/barbers/inventory";
 
 /**
  * Inventory (NOURA products & inventory, Dec 2026): stock per product and
@@ -15,7 +17,7 @@ type Movement = {
   tenantId: string;
   productId: string;
   locationId: string;
-  kind: "import_initial" | "import_add" | "import_count" | "sale" | "sale_reversal" | "import_revert";
+  kind: "import_initial" | "import_add" | "import_count" | "sale" | "sale_reversal" | "import_revert" | "purchase" | "adjustment" | "transfer_out" | "transfer_in";
   userId: string;
   refId?: string | null;
   importId?: string | null;
@@ -146,6 +148,7 @@ export async function listMovements(tenantId: string, filter: { productId?: stri
       kind: productStockMovements.kind,
       quantity: productStockMovements.quantity,
       importId: productStockMovements.importId,
+      note: productStockMovements.note,
       createdBy: productStockMovements.createdBy,
       createdAt: productStockMovements.createdAt,
     })
@@ -155,4 +158,57 @@ export async function listMovements(tenantId: string, filter: { productId?: stri
     .where(and(eq(productStockMovements.tenantId, tenantId), filter.productId ? eq(productStockMovements.productId, filter.productId) : undefined))
     .orderBy(desc(productStockMovements.createdAt))
     .limit(filter.limit ?? 100);
+}
+
+/**
+ * A stock change made by hand (admins): a purchase received, an adjustment
+ * (damaged, used in the salon, lost, count correction… reason required) or a
+ * transfer between locations. Adjustments and transfers can't take a
+ * location below zero. One batch: the stock and its movement(s).
+ */
+export async function recordStockChange(tenantId: string, userId: string, c: StockChange) {
+  const early = stockChangeProblem(c, Infinity);
+  if (early) throw new BarbersError(early.code, early.values);
+  const locIds = [c.locationId, ...(c.kind === "transfer" ? [c.toLocationId!] : [])];
+  const [[product], locs, stock] = await Promise.all([
+    db.select({ id: products.id, name: products.name }).from(products).where(and(eq(products.tenantId, tenantId), eq(products.id, c.productId))).limit(1),
+    db.select({ id: locations.id, name: locations.name }).from(locations).where(and(eq(locations.tenantId, tenantId), inArray(locations.id, locIds))),
+    stockByProduct(tenantId, [c.productId]),
+  ]);
+  if (!product || locs.length !== locIds.length) throw new BarbersError("notFound");
+  const onHand = stock.get(c.productId)?.[c.locationId] ?? 0;
+  const problem = stockChangeProblem(c, onHand);
+  if (problem) throw new BarbersError(problem.code, problem.values);
+
+  const note = [c.kind === "adjustment" ? c.reason : null, c.note?.trim() || null].filter(Boolean).join(" · ") || null;
+  const refId = crypto.randomUUID();
+  const base = { tenantId, productId: c.productId, userId, refId, note };
+  const statements =
+    c.kind === "transfer"
+      ? [
+          ...stockDeltaStatements({ ...base, locationId: c.locationId, kind: "transfer_out", delta: -c.quantity }),
+          ...stockDeltaStatements({ ...base, locationId: c.toLocationId!, kind: "transfer_in", delta: c.quantity }),
+        ]
+      : stockDeltaStatements({ ...base, locationId: c.locationId, kind: c.kind, delta: c.quantity });
+  await db.batch(statements as unknown as Parameters<typeof db.batch>[0]);
+  const name = new Map(locs.map((l) => [l.id, l.name]));
+  return { product: product.name, from: name.get(c.locationId)!, to: c.toLocationId ? name.get(c.toLocationId)! : null, before: onHand };
+}
+
+/** The minimum for one product at one location (null clears it). */
+export async function setMinStock(tenantId: string, productId: string, locationId: string, minStock: number | null) {
+  if (minStock != null && (!Number.isFinite(minStock) || minStock < 0)) throw new BarbersError("quantityInvalid");
+  const [[product], [location]] = await Promise.all([
+    db.select({ id: products.id }).from(products).where(and(eq(products.tenantId, tenantId), eq(products.id, productId))).limit(1),
+    db.select({ id: locations.id }).from(locations).where(and(eq(locations.tenantId, tenantId), eq(locations.id, locationId))).limit(1),
+  ]);
+  if (!product || !location) throw new BarbersError("notFound");
+  if (minStock == null) {
+    await db
+      .update(productStock)
+      .set({ minStock: null, updatedAt: new Date() })
+      .where(and(eq(productStock.tenantId, tenantId), eq(productStock.productId, productId), eq(productStock.locationId, locationId)));
+  } else {
+    await minStockStatement(tenantId, productId, locationId, minStock);
+  }
 }

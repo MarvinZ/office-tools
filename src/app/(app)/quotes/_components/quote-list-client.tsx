@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Search, FileText } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { QuoteListItem, QuoteStatus } from "@/services/quotes/quotes";
-import { STATUS_CONFIG } from "../_mock/data";
+import { STATUS_CONFIG } from "../_constants/data";
 
 const ALL = "All";
 

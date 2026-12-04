@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import type { ProviderInput } from "@/services/providers/providers";
-import type { ProviderStatus, PaymentTerms } from "../_mock/data";
-import { PROVIDER_CATEGORIES, PAYMENT_TERMS_OPTIONS } from "../_mock/data";
+import type { ProviderStatus, PaymentTerms } from "../_constants/data";
+import { PROVIDER_CATEGORIES, PAYMENT_TERMS_OPTIONS } from "../_constants/data";
 
 const CURRENCIES = ["USD", "CRC", "EUR"];
 const STATUSES: ProviderStatus[] = ["active", "inactive", "blocked"];

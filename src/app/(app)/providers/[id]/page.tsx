@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireTenant } from "@/services/tenants";
 import { getProvider } from "@/services/providers/providers";
-import { STATUS_CONFIG } from "../_mock/data";
+import { STATUS_CONFIG } from "../_constants/data";
 import ProviderTabs from "./_components/provider-tabs";
 import EditProviderModal from "./_components/edit-provider-modal";
 

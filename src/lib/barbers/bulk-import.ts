@@ -141,3 +141,41 @@ export function idKey(id: string | null | undefined): string | null {
 }
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** A row's outcome as stored on the import (results screen + errors file). */
+export type StoredRow = {
+  row: number;
+  action: string;
+  name: string;
+  issues: { code: string; field?: string; severity: string; values?: Record<string, string | number> }[];
+  /** The row's values as read, for the errors file. */
+  values: Record<string, unknown>;
+};
+
+/**
+ * The errors file: every row that wasn't written because of an error or a
+ * pending review, with its causes in words and the values it had.
+ */
+export function errorsWorkbook(
+  rows: StoredRow[],
+  labels: { sheet: string; row: string; name: string; result: string; causes: string; action: (a: string) => string; field: (k: string) => string; issue: (i: StoredRow["issues"][number]) => string }
+): Buffer {
+  const failed = rows.filter((r) => r.action === "error" || r.action === "review");
+  const keys = [...new Set(failed.flatMap((r) => Object.keys(r.values)))];
+  const text = (v: unknown) => (v == null ? "" : typeof v === "boolean" ? (v ? "✓" : "✗") : String(v));
+  const aoa = [
+    [labels.row, labels.name, labels.result, labels.causes, ...keys.map(labels.field)],
+    ...failed.map((r) => [
+      r.row,
+      r.name,
+      labels.action(r.action),
+      r.issues.map((i) => (i.field ? `${labels.field(i.field)}: ` : "") + labels.issue(i)).join("\n"),
+      ...keys.map((k) => text(r.values[k])),
+    ]),
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws["!cols"] = [{ wch: 6 }, { wch: 28 }, { wch: 14 }, { wch: 50 }, ...keys.map(() => ({ wch: 16 }))];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, labels.sheet);
+  return XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;
+}

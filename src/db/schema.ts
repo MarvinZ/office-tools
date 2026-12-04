@@ -1313,7 +1313,8 @@ export const productStockMovements = pgTable("product_stock_movements", {
   tenantId: text("tenant_id").notNull().references(() => tenants.id),
   productId: text("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
   locationId: text("location_id").notNull().references(() => locations.id, { onDelete: "cascade" }),
-  // import_initial | import_add | import_count | sale | sale_reversal | import_revert
+  // import_initial | import_add | import_count | sale | sale_reversal | import_revert |
+  // purchase | adjustment | transfer_out | transfer_in (manual changes, refId links a transfer)
   kind: text("kind").notNull(),
   quantity: numeric("quantity", { precision: 12, scale: 3 }).notNull(), // signed change
   refId: text("ref_id"), // the sale (product_customer_sales.id) when it comes from one
