@@ -36,6 +36,7 @@ import {
   CalendarDays,
   PackagePlus,
   UserPlus,
+  LifeBuoy,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -102,6 +103,7 @@ const NAV: NavEntry[] = [
       { href: "/barbers/history", labelKey: "tabHistory", icon: History },
     ],
   },
+  { href: "/barbers/help", labelKey: "tabHelp", icon: LifeBuoy },
 ];
 
 function isActive(pathname: string, href: string, exact = false): boolean {

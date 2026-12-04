@@ -2961,6 +2961,17 @@
       "total": "Total",
       "minutes": "{n} min",
       "saveTimes": "Save durations ({count})"
+    },
+    "tabHelp": "Help",
+    "help": {
+      "title": "Help",
+      "subtitle": "Step-by-step guides for everyday work. Only the ones for your role are shown.",
+      "spanishOnly": "The guides are written in Spanish for now.",
+      "search": "Search the help (for example: vale, cerrar caja, garantía)",
+      "noResults": "No guides contain those words.",
+      "back": "All guides",
+      "contents": "In this guide",
+      "next": "Next: {title}"
     }
   },
   "webhooks": {
