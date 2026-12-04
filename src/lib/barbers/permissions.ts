@@ -69,4 +69,9 @@ export const PAGE_AREAS: Record<string, BarbersArea[]> = {
   "/barbers/payment-methods": ["configure"],
   "/barbers/settings": ["configure"],
   "/barbers/price-import": ["configure"],
+  "/barbers/client-import": ["configure"],
+  "/barbers/product-import": ["configure"],
+  "/barbers/inventory": ["configure", "view"],
+  "/barbers/agenda": ["operate"],
+  "/barbers/agenda/settings": ["configure"],
 };

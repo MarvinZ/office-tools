@@ -31,6 +31,11 @@ import {
   UserMinus,
   type LucideIcon,
   ClipboardList,
+  Boxes,
+  CalendarCog,
+  CalendarDays,
+  PackagePlus,
+  UserPlus,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -49,6 +54,7 @@ const isMenu = (e: NavEntry): e is NavMenu => "items" in e;
  */
 const NAV: NavEntry[] = [
   { href: "/barbers/panel", labelKey: "tabPanel", icon: LayoutDashboard },
+  { href: "/barbers/agenda", labelKey: "tabAgenda", icon: CalendarDays, exact: true },
   { href: "/barbers", labelKey: "tabLog", icon: Scissors, exact: true },
   { href: "/barbers/register", labelKey: "tabRegister", icon: Wallet },
   { href: "/barbers/clients", labelKey: "tabClients", icon: Contact },
@@ -61,6 +67,7 @@ const NAV: NavEntry[] = [
     items: [
       { href: "/barbers/product-closing", labelKey: "tabProductClosing", icon: ShoppingBag },
       { href: "/barbers/product-sales", labelKey: "tabProductSales", icon: ShoppingCart },
+      { href: "/barbers/inventory", labelKey: "tabInventory", icon: Boxes },
     ],
   },
   { href: "/barbers/imports", labelKey: "tabImports", icon: FileUp },
@@ -87,6 +94,9 @@ const NAV: NavEntry[] = [
       { href: "/barbers/services", labelKey: "tabServices", icon: Sparkles },
       { href: "/barbers/products", labelKey: "tabProducts", icon: Package },
       { href: "/barbers/price-import", labelKey: "tabPriceImport", icon: FileSpreadsheet },
+      { href: "/barbers/product-import", labelKey: "tabProductImport", icon: PackagePlus },
+      { href: "/barbers/client-import", labelKey: "tabClientImport", icon: UserPlus },
+      { href: "/barbers/agenda/settings", labelKey: "tabAgendaSettings", icon: CalendarCog },
       { href: "/barbers/payment-methods", labelKey: "tabPaymentMethods", icon: CreditCard },
       { href: "/barbers/settings", labelKey: "tabSettings", icon: SlidersHorizontal },
       { href: "/barbers/history", labelKey: "tabHistory", icon: History },

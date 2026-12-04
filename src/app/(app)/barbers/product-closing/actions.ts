@@ -40,7 +40,7 @@ export async function deleteCustomerSaleAction(id: string) {
   return barbersAction(async () => {
     await requireBarbersAccess(["operate"]);
     const { userId, tenant } = await requireUserAndTenant();
-    const row = await deleteCustomerSale(tenant.id, id);
+    const row = await deleteCustomerSale(tenant.id, id, userId);
     if (row) {
       await auditBarbers(tenant.id, userId, "productCustomerSale.deleted", {
         barberId: row.barberId,

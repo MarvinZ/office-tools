@@ -17,6 +17,7 @@ import Decimal from "decimal.js";
 import { lineCommission } from "@/lib/barbers/settlement";
 import { unwrap } from "@/lib/barbers/errors";
 import ClientPicker, { type PickedClient } from "./client-picker";
+import { fmtMinute } from "@/lib/barbers/agenda";
 import SplitPayment, { remainingOf, type PaymentRow } from "./split-payment";
 
 type PriceEntry = { serviceId: string; price: number };
@@ -72,7 +73,10 @@ export default function ActivityEntryForm({
   ivaRate,
   products,
   colleagues,
+  appointment = null,
 }: {
+  /** Charging an agenda appointment: prefills collaborator, client and services. */
+  appointment?: { id: string; barberId: string; clientId: string | null; customerName: string; startMinute: number; services: { serviceId: string; price: number }[] } | null;
   locationId: string;
   barbers: BarberRow[];
   services: ServiceRow[];
@@ -100,16 +104,24 @@ export default function ActivityEntryForm({
   const [error, setError] = useState<string | null>(null);
 
   // Header fields — picked once per submission, shared by every cart line.
-  const [barberId, setBarberId] = useState("");
+  const [barberId, setBarberId] = useState(appointment?.barberId ?? "");
+  const [appointmentId, setAppointmentId] = useState<string | null>(appointment?.id ?? null);
   const [paymentMethodId, setPaymentMethodId] = useState(paymentMethods[0]?.id ?? "");
-  const [client, setClient] = useState<PickedClient>({ id: null, name: "" });
+  const [client, setClient] = useState<PickedClient>({ id: appointment?.clientId ?? null, name: appointment?.customerName ?? "" });
   // Split payment: off = everything with paymentMethodId.
   const [splitRows, setSplitRows] = useState<PaymentRow[] | null>(null);
   // Service on credit to a colleague: who received it ("" = a normal sale).
   const [creditTo, setCreditTo] = useState("");
   const [performedAt, setPerformedAt] = useState(nowLocalDatetime());
 
-  const [lines, setLines] = useState<CartLine[]>([]);
+  const [lines, setLines] = useState<CartLine[]>(() =>
+    (appointment?.services ?? []).flatMap((s) => {
+      const service = services.find((x) => x.id === s.serviceId);
+      if (!service) return [];
+      const price = priceMap.find((p) => p.serviceId === s.serviceId)?.price ?? s.price;
+      return [{ clientId: crypto.randomUUID(), serviceId: s.serviceId, serviceName: service.name, priceCharged: String(price) }];
+    })
+  );
   const [productLines, setProductLines] = useState<ProductLine[]>([]);
   const [savedNote, setSavedNote] = useState<string | null>(null);
 
@@ -254,6 +266,7 @@ export default function ActivityEntryForm({
           paymentMethodId,
           payments: creditTo ? undefined : splitRows?.map((r) => ({ paymentMethodId: r.paymentMethodId, amount: Number(r.amount) })),
           creditTo: creditTo || null,
+          appointmentId: creditTo ? null : appointmentId,
           clientId: client.id,
           customerName: client.name.trim() || undefined,
           // No commissionRate / feeRate / prices of products: the server resolves them.
@@ -305,6 +318,10 @@ export default function ActivityEntryForm({
         setSplitRows(null);
         setCreditTo("");
         setPerformedAt(nowLocalDatetime());
+        if (appointmentId && !creditTo) {
+          setAppointmentId(null);
+          window.history.replaceState(null, "", `/barbers?locationId=${locationId}`);
+        }
       } catch (e) {
         // Nothing was written (the ticket is one atomic batch), so the cart is
         // deliberately left intact for a safe retry.
@@ -327,6 +344,21 @@ export default function ActivityEntryForm({
         {paymentMethods.length === 0 && (
           <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-900/20 dark:text-amber-400">
             {t("log.noPaymentMethods")}
+          </p>
+        )}
+        {appointmentId && appointment && (
+          <p className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-800 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-300">
+            <span>{t("log.chargingAppointment", { name: appointment.customerName, time: fmtMinute(appointment.startMinute) })}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setAppointmentId(null);
+                window.history.replaceState(null, "", `/barbers?locationId=${locationId}`);
+              }}
+              className="text-xs underline"
+            >
+              {t("log.chargingAppointmentClear")}
+            </button>
           </p>
         )}
 
