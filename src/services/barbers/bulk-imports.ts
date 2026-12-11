@@ -17,6 +17,21 @@ export function fileHash(bytes: ArrayBuffer): string {
   return createHash("sha256").update(new Uint8Array(bytes)).digest("hex");
 }
 
+/**
+ * The same file can't be imported twice (master spec §10.1): a second "add"
+ * would double the stock. Allowed again once the earlier import was reverted.
+ */
+export async function assertFileNotImported(tenantId: string, kind: "clients" | "products", bytes: ArrayBuffer) {
+  const [prev] = await db
+    .select({ createdAt: barberBulkImports.createdAt, fileName: barberBulkImports.fileName })
+    .from(barberBulkImports)
+    .where(and(eq(barberBulkImports.tenantId, tenantId), eq(barberBulkImports.kind, kind), eq(barberBulkImports.fileHash, fileHash(bytes)), eq(barberBulkImports.status, "imported")))
+    .limit(1);
+  if (prev) {
+    throw new BarbersError("fileAlreadyImported", { file: prev.fileName, date: prev.createdAt.toISOString().slice(0, 10) });
+  }
+}
+
 export type FileOverview = {
   headers: string[];
   rowCount: number;

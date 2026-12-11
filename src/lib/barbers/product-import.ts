@@ -84,7 +84,8 @@ export type ProductIssue = {
     | "notFound"
     | "duplicateInFile"
     | "ambiguousMatch"
-    | "matchedByName";
+    | "matchedByName"
+    | "priceBelowCost";
   field?: ProductField;
   severity: "error" | "warning";
   values?: Record<string, string | number>;
@@ -202,6 +203,10 @@ export function planProductImport(input: {
         matchedBy = "name";
         issues.push({ code: "matchedByName", severity: "warning" });
       }
+    }
+    // Selling below cost is allowed but worth a second look (master spec §10.1).
+    if (info.cost != null && info.price != null && info.price < info.cost) {
+      issues.push({ code: "priceBelowCost", field: "price", severity: "warning", values: { price: info.price, cost: info.cost } });
     }
 
     // The same product twice in one file.

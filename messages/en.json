@@ -1182,7 +1182,9 @@
       "sectionHistory": "Recent changes",
       "historyViewAll": "View all",
       "sourceBarber": "Barber's fixed rate",
-      "sectionRateChanges": "Commission changes"
+      "sectionRateChanges": "Commission changes",
+      "photoUpload": "Change photo",
+      "photoRemove": "Remove photo"
     },
     "locationsPage": {
       "title": "Locations",
@@ -1437,7 +1439,7 @@
       "carryUndo": "Undo",
       "reopenReasonPrompt": "Why are you reopening this fortnight? (required)",
       "colServicesReceived": "Services received",
-      "colNonInvoiced": "Outside invoice",
+      "colNonInvoiced": "Complement without IVA",
       "colNetBillable": "Billable net",
       "colPendingBalance": "Pending balance",
       "corrected": "Corrected (reopened)",
@@ -1490,7 +1492,10 @@
         "servicesReceived": "Services received from colleagues",
         "nonInvoiced": "Paid outside the invoice",
         "netBillable": "Billable net",
-        "shortfall": "Pending balance (not invoiced)"
+        "shortfall": "Pending balance (not invoiced)",
+        "taxableIncome": "50 % taxable (before IVA)",
+        "netTaxable": "Taxable net",
+        "complement": "50 % complement without IVA"
       },
       "mixedSheet": "By rate",
       "sendInvoiceTo": "Send the electronic invoice to:"
@@ -1635,7 +1640,8 @@
         "customer": "Client",
         "services": "Services",
         "notes": "Notes",
-        "providesServices": "Provides services"
+        "providesServices": "Provides services",
+        "photoUrl": "Photo"
       },
       "actions": {
         "activity": {
@@ -1905,7 +1911,8 @@
       "noLocation": "No location",
       "shiftN": "Shift {n}",
       "asCashOutflowNoRegister": "Pay from the register (no register open)",
-      "fromRegister": "Register"
+      "fromRegister": "Register",
+      "deleteSaleReasonPrompt": "Why are you deleting this sale? (required; kept in History, and the units go back to stock)"
     },
     "tabCash": "Cash shortfalls",
     "roles": {
@@ -2043,7 +2050,10 @@
       "importAlreadyReverted": "This import was already reverted.",
       "noRowsToImport": "There are no rows to save (all have errors, are for review or skipped).",
       "notEnoughStock": "Not enough stock: {available} left.",
-      "noServicesAssigned": "This professional has no services assigned. An admin must assign them in Catalogs → Agenda settings."
+      "noServicesAssigned": "This professional has no services assigned. An admin must assign them in Catalogs → Agenda settings.",
+      "photoInvalid": "The photo must be PNG, JPG or WebP.",
+      "photoTooLarge": "The photo is over 3 MB. Use a lighter one.",
+      "fileAlreadyImported": "This same file was already imported ({file}, {date}). To repeat it, revert that import first."
     },
     "tabGroupProducts": "Products",
     "tabGroupReports": "Cash & reports",
@@ -2637,7 +2647,8 @@
         "matchedByName": "Found by name only: check it's the same product",
         "notFound": "The product doesn't exist (this import type doesn't create products)",
         "missingQuantity": "Quantity is missing",
-        "missingLocation": "Stock location is missing"
+        "missingLocation": "Stock location is missing",
+        "priceBelowCost": "The price ({price}) is below the cost ({cost})"
       },
       "stockChange": "Stock: {before} → {after}",
       "summary": "{writes} will be saved · {skipped} skipped or for review · {errors} with errors (in the errors file)",

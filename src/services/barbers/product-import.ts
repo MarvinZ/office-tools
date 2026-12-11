@@ -16,7 +16,7 @@ import {
 import type { ColumnMapping } from "@/lib/barbers/bulk-import";
 import { BarbersError } from "@/lib/barbers/errors";
 import { listLocations } from "./locations";
-import { fileHash, getImport, readSheet, type StoredRow } from "./bulk-imports";
+import { assertFileNotImported, fileHash, getImport, readSheet, type StoredRow } from "./bulk-imports";
 import { showValue, type ImportPreview } from "@/lib/barbers/import-display";
 import { minStockStatement, stockByProduct, stockSetStatements, stockDeltaStatements } from "./inventory";
 
@@ -70,11 +70,13 @@ async function loadExisting(tenantId: string): Promise<ExistingProduct[]> {
 }
 
 export async function previewProductImport(tenantId: string, bytes: ArrayBuffer, fileName: string, o: ProductImportOptions): Promise<ProductPlan> {
+  await assertFileNotImported(tenantId, "products", bytes);
   return (await planWithContext(tenantId, bytes, fileName, o)).plan;
 }
 
 /** The plan as the preview table shows it (matched product names, current → new values). */
 export async function previewProductImportView(tenantId: string, bytes: ArrayBuffer, fileName: string, o: ProductImportOptions): Promise<ImportPreview> {
+  await assertFileNotImported(tenantId, "products", bytes);
   const { plan, existing } = await planWithContext(tenantId, bytes, fileName, o);
   const names = new Map(existing.map((p) => [p.id, p.name ?? ""]));
   const fieldOf: Record<string, string> = { commissionAmount: "commission" };

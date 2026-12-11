@@ -13,7 +13,7 @@ La pestaña **Venta de productos** registra los productos vendidos a clientes y 
 
 ## Quién puede hacerlo
 
-- **Cajera:** registra ventas y puede eliminar una venta mientras su comisión no se haya pagado.
+- **Cajera:** registra ventas y puede eliminar una venta mientras su comisión no se haya pagado. Al eliminarla, el sistema pide el motivo; la venta completa y el motivo quedan en el Historial y las unidades vuelven al inventario.
 - **Administrador:** todo lo anterior, y además marca las comisiones como pagadas o deshace un pago.
 - **Contador:** puede ver el cierre de productos y descargar el Excel.
 

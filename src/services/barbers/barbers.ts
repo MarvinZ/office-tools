@@ -59,6 +59,10 @@ export async function listBarbersAtLocation(tenantId: string, locationId: string
     .orderBy(barbers.firstName, barbers.lastName);
 }
 
+export async function setBarberPhoto(tenantId: string, id: string, photoUrl: string | null) {
+  await db.update(barbers).set({ photoUrl, updatedAt: new Date() }).where(and(eq(barbers.tenantId, tenantId), eq(barbers.id, id)));
+}
+
 /** Just the barbers row (no relations) — for before/after comparisons. */
 export async function getBarberRow(tenantId: string, id: string): Promise<BarberRow | null> {
   const [row] = await db

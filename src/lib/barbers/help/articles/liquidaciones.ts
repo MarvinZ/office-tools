@@ -27,9 +27,22 @@ Use las flechas **Quincena anterior** y **Quincena siguiente** para cambiar de q
 - **Neto calculado:** el resultado de control; puede ser negativo.
 - **Neto facturable:** el neto, pero nunca menor que cero. Sobre este se calcula el IVA.
 - **Factura:** el monto que la persona debe facturar.
+- **Complemento sin IVA:** solo para quien tiene una **Base de IVA** menor al 100 % (Maicol). Ver abajo.
 - **Propinas:** se suman aparte, fuera de la factura.
 - **Transferencia:** lo que se le deposita.
 - **Saldo pendiente:** aparece cuando los rebajos superan el ingreso. Bajo el nombre se lee "Los rebajos superan el ingreso por…".
+
+## El caso de Maicol: 50 % gravable + 50 % complemento
+
+Maicol recibe el 100 % del servicio antes del IVA, dividido en dos partes iguales. En su ficha tiene **Porcentaje de comisión fijo** 100 % y **Base de IVA** 50 %.
+
+1. **50 % gravable:** la mitad de sus ingresos sin IVA. Aquí se rebajan **todos** los rebajos (datáfono, mantenimiento, productos, vales…), una sola vez.
+2. **Neto gravable:** el 50 % gravable menos los rebajos. Sobre este se calcula el **IVA 13 %**.
+3. **Monto a facturar:** neto gravable + IVA.
+4. **Complemento 50 % sin IVA:** la otra mitad, sin IVA y sin rebajos. En el comprobante aparece resaltado para que no se confunda con una comisión extra.
+5. **Total a transferir:** monto a facturar + complemento + propinas.
+
+> En los cierres diarios sus líneas vienen escritas al 50 %. Es lo correcto: el sistema las importa sin preguntar y las guarda al 100 %, y la liquidación hace la división. No se duplica nada.
 
 ## Los estados de la quincena
 

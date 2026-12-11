@@ -76,6 +76,7 @@ export type AgendaColumn = {
   barberId: string;
   name: string;
   specialty: string | null;
+  photoUrl: string | null;
   /** null = follows the location's hours (no schedule configured). */
   working: Interval[] | null;
   blocks: AgendaBlock[];
@@ -192,6 +193,7 @@ export async function getAgendaDay(tenantId: string, locationId: string, date: s
       barberId: p.id,
       name: `${p.firstName} ${p.lastName}`.trim(),
       specialty: p.specialty,
+      photoUrl: p.photoUrl,
       working: workingOn(date, locationId, mine),
       blocks: blocksOn(date, blocks.filter((b) => b.barberId === p.id).map(toBlockRow)).map((b) => ({
         id: b.block.id,
@@ -207,12 +209,13 @@ export async function getAgendaDay(tenantId: string, locationId: string, date: s
     };
   });
   if (extra.length) {
-    const others = await db.select({ id: barbers.id, firstName: barbers.firstName, lastName: barbers.lastName }).from(barbers).where(and(eq(barbers.tenantId, tenantId), inArray(barbers.id, extra)));
+    const others = await db.select({ id: barbers.id, firstName: barbers.firstName, lastName: barbers.lastName, photoUrl: barbers.photoUrl }).from(barbers).where(and(eq(barbers.tenantId, tenantId), inArray(barbers.id, extra)));
     for (const o of others) {
       columns.push({
         barberId: o.id,
         name: `${o.firstName} ${o.lastName}`.trim(),
         specialty: null,
+        photoUrl: o.photoUrl,
         working: [],
         blocks: [],
         appointments: appointments.filter((a) => a.barberId === o.id),

@@ -5,6 +5,7 @@ import { requireTenant } from "@/services/tenants";
 import { getBarber } from "@/services/barbers/barbers";
 import { listLocations } from "@/services/barbers/locations";
 import EditBarberModal from "./_components/edit-barber-modal";
+import BarberPhoto from "./_components/barber-photo";
 import BarberLocationsEditor from "./_components/barber-locations-editor";
 import BarberRatesEditor from "./_components/barber-rates-editor";
 import BarberSettlementEditor from "./_components/barber-settlement-editor";
@@ -44,9 +45,7 @@ export default async function BarberDetailPage({ params }: { params: Promise<{ i
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div className="flex items-center gap-4">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-zinc-100 text-xl font-bold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-            {barber.firstName[0]}{barber.lastName[0]}
-          </div>
+          <BarberPhoto barberId={barber.id} name={`${barber.firstName} ${barber.lastName}`} photoUrl={barber.photoUrl} />
           <div>
             <h1 className="text-2xl font-semibold text-black dark:text-white">{barber.firstName} {barber.lastName}</h1>
             <p className="mt-0.5 text-sm text-zinc-500">{barber.email ?? barber.phone ?? tc("notApplicable")}</p>

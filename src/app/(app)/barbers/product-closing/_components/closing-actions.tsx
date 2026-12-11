@@ -120,7 +120,11 @@ export function SaleRowActions({ saleId, paid }: { saleId: string; paid: boolean
         </button>
       ) : (
         <button
-          onClick={() => run(() => unwrap(deleteCustomerSaleAction(saleId)))}
+          onClick={() => {
+            // A reason is required and kept in History with the whole sale (master spec: no silent deletes).
+            const reason = window.prompt(t("deleteSaleReasonPrompt"))?.trim();
+            if (reason) run(() => unwrap(deleteCustomerSaleAction(saleId, reason)));
+          }}
           disabled={pending}
           title={t("deleteSale")}
           aria-label={t("deleteSale")}

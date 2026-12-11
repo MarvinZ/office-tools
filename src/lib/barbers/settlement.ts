@@ -139,6 +139,12 @@ export type BarberSettlement = {
   ivaInformative: boolean;
   invoice: number; // electronic invoice amount: invoiced net + IVA paid
   nonInvoiced: number; // net paid outside the invoice (IVA base below 100%)
+  /**
+   * Only for an IVA base below 100 % (Maicol): the IVA-bearing part of the
+   * income ("50 % gravable") that all deductions come off; nonInvoiced is then
+   * the complement. Missing in snapshots closed before Dec 2026.
+   */
+  taxableIncome?: number;
   tips: number;
   transfer: number;
   shortfall: number;
@@ -253,15 +259,17 @@ export function computeBarberSettlement(
   const payableNet = Decimal.max(ZERO, net);
   const invoicedNet = Decimal.max(ZERO, Decimal.min(payableNet, ivaBase));
   const shortfall = Decimal.max(ZERO, net.neg());
-  // Reported figures are rounded to céntimos, but the invoice figures are
-  // derived from the rounded parts so that, as printed, invoice + outside
-  // invoice = billable net + IVA paid exactly (Brayan, Dec 2026: the
-  // difference must be ₡0.00 per row and in total), and the transfer adds up.
-  const netBillableR = cents(payableNet);
+  // Reported figures are rounded to céntimos. Each part (invoiced net, outside
+  // the invoice) is rounded on its own, the way the accountant does it (Maicol,
+  // 16–30 Nov 2026: ₡214,041.90 + complement ₡261,946.90 = transfer
+  // ₡503,814.25), and the billable net is their sum, so that, as printed,
+  // invoice + outside invoice = billable net + IVA paid exactly (Brayan, Dec
+  // 2026: the difference must be ₡0.00 per row and in total).
   const invoicedNetR = cents(invoicedNet);
+  const nonInvoicedR = new Decimal(cents(payableNet.minus(invoicedNet)));
+  const netBillableR = new Decimal(invoicedNetR).plus(nonInvoicedR).toNumber();
   const ivaPaidR = cents(ivaPaid);
   const invoiceR = new Decimal(invoicedNetR).plus(ivaPaidR);
-  const nonInvoicedR = new Decimal(netBillableR).minus(invoicedNetR);
   const transferR = invoiceR.plus(nonInvoicedR).plus(cents(tips));
 
   return {
@@ -287,6 +295,9 @@ export function computeBarberSettlement(
     ivaInformative: profile.ivaInformative,
     invoice: invoiceR.toNumber(),
     nonInvoiced: nonInvoicedR.toNumber(),
+    ...(new Decimal(profile.ivaBaseRate).lt(ONE)
+      ? { taxableIncome: cents(serviceIncome.times(profile.ivaBaseRate).plus(addition)) }
+      : {}),
     tips: cents(tips),
     transfer: transferR.toNumber(),
     shortfall: cents(shortfall),

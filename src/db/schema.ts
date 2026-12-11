@@ -706,6 +706,8 @@ export const barbers = pgTable("barbers", {
   // Dec 2026): shown in Vender/Agenda and settled for their own services only;
   // their deductions stay in the staff account.
   providesServices: boolean("provides_services").notNull().default(false),
+  // Photo (Vercel Blob, public URL) shown on the agenda columns (master spec §7.2, Dec 2026).
+  photoUrl: text("photo_url"),
   // Other spellings of the name as cashiers write it in the daily closing
   // file ("Bryan", "Lesli"), matched exactly by the importer.
   aliases: text("aliases").array().notNull().default([]),

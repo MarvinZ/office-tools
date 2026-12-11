@@ -108,7 +108,7 @@ export default async function SettlementPrintPage({
           <table className="w-full text-sm">
             <tbody>
               {settlementDocLines(d, "receipt").map((l) => (
-                <tr key={l.key} className={`border-t border-zinc-100 dark:border-zinc-800 print:border-zinc-200 ${l.strong ? "text-base font-semibold" : ""}`}>
+                <tr key={l.key} className={`border-t border-zinc-100 dark:border-zinc-800 print:border-zinc-200 ${l.strong ? "text-base font-semibold" : ""} ${l.highlight ? "bg-amber-50 font-medium dark:bg-amber-950/40 print:bg-amber-50" : ""}`}>
                   <td className="w-6 py-2 text-zinc-400">{l.sign}</td>
                   <td className="py-2">
                     {t(`settlementDoc.line.${l.key}`)}

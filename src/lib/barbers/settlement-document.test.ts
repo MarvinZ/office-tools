@@ -60,6 +60,22 @@ describe("settlementDocLines", () => {
     expect(settlementDocLines({ ...ZERO, iva: 13, ivaInformative: true }).find((l) => l.key === "iva")?.sign).toBe("=");
     expect(settlementDocLines({ ...ZERO, iva: 13 }).find((l) => l.key === "iva")?.sign).toBe("+");
   });
+
+  it("Maicol (MAI-07): 50 % taxable − deductions = taxable net, IVA, then the highlighted complement", () => {
+    const maicol = {
+      ...ZERO, serviceIncome: 523893.81, taxableIncome: 261946.9, cardFee: 6695, maintenance: 12000, productCredit: 16410, vales: 12800,
+      totalExpenses: 47905, net: 475988.81, netBillable: 475988.8, ivaBase: 214041.9, iva: 27825.45, ivaPaid: 27825.45,
+      invoice: 241867.35, nonInvoiced: 261946.9, transfer: 503814.25,
+    };
+    const lines = settlementDocLines(maicol, "receipt");
+    expect(lines.map((l) => [l.key, l.amount])).toEqual([
+      ["taxableIncome", 261946.9], ["cardFee", 6695], ["maintenance", 12000], ["productCredit", 16410], ["vales", 12800],
+      ["netTaxable", 214041.9], ["iva", 27825.45], ["invoice", 241867.35], ["complement", 261946.9], ["tips", 0], ["transfer", 503814.25],
+    ]);
+    expect(lines.find((l) => l.key === "complement")?.highlight).toBe(true);
+    // A negative net falls back to the usual layout with the pending balance.
+    expect(settlementDocLines({ ...maicol, net: -10, ivaBase: -10 }).some((l) => l.key === "complement")).toBe(false);
+  });
 });
 
 describe("buildSettlementWorkbook", () => {

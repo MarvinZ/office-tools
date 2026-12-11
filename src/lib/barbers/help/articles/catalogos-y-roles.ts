@@ -25,6 +25,7 @@ Solo el **administrador**. Todo lo de esta guía está en el menú **Catálogos*
 4. Marque las sucursales en **Asignar a sucursales** y haga clic en **Crear barbero**.
 5. Para completar sus datos, haga clic en **Ver →** en la lista. En esa página encontrará:
 
+- **Foto**: haga clic en el ícono de cámara junto a las iniciales y elija una foto (PNG, JPG o WebP, hasta 3 MB). Aparece en las columnas de la Agenda. La **X** la quita.
 - **Porcentajes de comisión**: el porcentaje de cada servicio. Puede **Definir excepción** para un servicio o **Restablecer al predeterminado**.
 - **Cambios de comisión**: para un cambio que empieza en una fecha. Elija en **Aplica a** un servicio o **Todos los servicios (porcentaje fijo)**, el **Nuevo porcentaje** y **A partir del**, y haga clic en **Guardar cambio**. Los servicios anteriores a esa fecha conservan el porcentaje anterior; las quincenas cerradas no cambian.
 - **Tipo**: si es **Personal** pero también hace servicios (por ejemplo, estética), en **Editar** marque **También presta servicios (por ejemplo, estética)**. Así aparece en Vender y en la Agenda, y en la liquidación solo por sus servicios; sus vales y créditos siguen en Deducciones del personal.

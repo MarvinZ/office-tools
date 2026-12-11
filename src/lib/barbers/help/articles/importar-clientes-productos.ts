@@ -79,6 +79,8 @@ Debajo aparece el **Historial de importaciones**.
 - **"No hay filas para guardar (todas tienen errores, están en revisión u omitidas)."**: revise las decisiones de duplicados y los errores.
 - **"El producto no existe (en este tipo de importación no se crean productos)"**: en Sumar inventario, Conteo físico o Actualizar datos solo se usan productos existentes. Use Productos nuevos para crearlos.
 - **"Ya no se puede revertir: hubo ventas, movimientos o cambios posteriores sobre esos registros."**: corrija los datos a mano.
+- **"Este mismo archivo ya se importó (…)"**: el sistema no deja importar dos veces el mismo archivo (por ejemplo, para no sumar el inventario dos veces). Si de verdad hay que repetirlo, revierta primero la importación anterior.
+- **"El precio (…) es menor que el costo (…)"**: es solo un aviso; la fila se importa. Revise que el precio y el costo estén bien.
 
 ## Importar precios
 
