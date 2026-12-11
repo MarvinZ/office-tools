@@ -121,6 +121,13 @@ describe("product import", () => {
     expect(plan.rows[4].issues.map((i) => i.code)).toEqual(["matchedByName"]);
   });
 
+  it("warns (doesn't block) when the price is below the cost", () => {
+    const s2 = sheet([["Nombre", "Costo", "Precio base"], ["Gel caro", 4000, 3000]]);
+    const plan = planProductImport({ ...base, sheet: s2, mapping: suggestMapping(s2.headers, PRODUCT_FIELDS), mode: "new" });
+    expect(plan.rows[0].action).toBe("create");
+    expect(plan.rows[0].issues).toEqual([{ code: "priceBelowCost", field: "price", severity: "warning", values: { price: 3000, cost: 4000 } }]);
+  });
+
   it("count replaces, add sums, unknown products are errors outside 'new'", () => {
     const count = planProductImport({ ...base, mode: "count" });
     expect(count.rows[0]).toMatchObject({ action: "count", stock: { before: 10, after: 4 } });

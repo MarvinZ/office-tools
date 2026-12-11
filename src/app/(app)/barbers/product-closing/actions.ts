@@ -36,16 +36,32 @@ export async function createCustomerSaleAction(input: CustomerSaleInput) {
   });
 }
 
-export async function deleteCustomerSaleAction(id: string) {
+export async function deleteCustomerSaleAction(id: string, reason: string) {
   return barbersAction(async () => {
     await requireBarbersAccess(["operate"]);
+    if (!reason?.trim()) throw new BarbersError("reasonRequired");
     const { userId, tenant } = await requireUserAndTenant();
     const row = await deleteCustomerSale(tenant.id, id, userId);
     if (row) {
       await auditBarbers(tenant.id, userId, "productCustomerSale.deleted", {
         barberId: row.barberId,
         entityId: row.id,
-        summary: { product: row.productName, amount: Number(row.total), commission: Number(row.commissionTotal), date: row.saleDate },
+        reason: reason.trim(),
+        // The whole sale, so History keeps what was removed (the stock went back as a sale_reversal movement).
+        summary: {
+          product: row.productName,
+          quantity: row.quantity,
+          unitPrice: Number(row.unitPrice),
+          iva: Number(row.ivaAmount),
+          amount: Number(row.total),
+          commission: Number(row.commissionTotal),
+          date: row.saleDate,
+          ticketId: row.ticketId,
+          paymentMethodId: row.paymentMethodId,
+          locationId: row.locationId,
+          clientId: row.clientId,
+          soldBy: row.createdBy,
+        },
       });
     }
     revalidatePath("/barbers/product-closing");

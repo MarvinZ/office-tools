@@ -13,6 +13,7 @@ import type { AgendaAppointment, AgendaBlock, AgendaColumn, AgendaDay } from "@/
 import AppointmentDialog from "./appointment-dialog";
 import { STATUS_STYLE } from "./status-style";
 import { removeBlockAction, setAppointmentStatusAction } from "../actions";
+import { BarberAvatar } from "../../_components/barber-avatar";
 
 const PPM = 1.4; // pixels per minute (84 px per hour)
 const NEXT_BUTTONS: AppointmentStatus[] = ["confirmed", "arrived", "in_progress", "finished", "no_show", "cancelled"];
@@ -116,11 +117,14 @@ export default function AgendaDayView({ day, today, role }: { day: AgendaDay; to
               const { lane, count } = lanes(c.appointments);
               return (
                 <div key={c.barberId} className="w-48 shrink-0 border-r border-zinc-200 last:border-r-0 dark:border-zinc-800">
-                  <div className="flex h-12 flex-col justify-center border-b border-zinc-200 px-2 dark:border-zinc-800">
-                    <span className="truncate text-sm font-medium text-black dark:text-white">{c.name}</span>
-                    <span className="truncate text-[11px] text-zinc-500">
-                      {!c.assigned ? t("notAssigned") : c.working && c.working.length === 0 ? t("dayOff") : (c.specialty ?? "")}
-                    </span>
+                  <div className="flex h-12 items-center gap-2 border-b border-zinc-200 px-2 dark:border-zinc-800">
+                    <BarberAvatar name={c.name} photoUrl={c.photoUrl} />
+                    <div className="flex min-w-0 flex-col">
+                      <span className="truncate text-sm font-medium text-black dark:text-white">{c.name}</span>
+                      <span className="truncate text-[11px] text-zinc-500">
+                        {!c.assigned ? t("notAssigned") : c.working && c.working.length === 0 ? t("dayOff") : (c.specialty ?? "")}
+                      </span>
+                    </div>
                   </div>
                   <div
                     className="relative cursor-pointer bg-zinc-100 dark:bg-zinc-900/70"

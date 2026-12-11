@@ -1,10 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { put } from "@vercel/blob";
 import { currentUser } from "@clerk/nextjs/server";
 import { requireTenant } from "@/services/tenants";
 import {
-  getBarberRow, updateBarber, setBarberLocations,
+  getBarberRow, updateBarber, setBarberLocations, setBarberPhoto,
   updateBarberSettlementProfile, updateBarberPaymentDetails,
 } from "@/services/barbers/barbers";
 import type { BarberInput, BarberPaymentDetailsInput, BarberSettlementProfileInput } from "@/services/barbers/barbers";
@@ -52,6 +53,36 @@ export async function updateBarberAction(id: string, data: Partial<BarberInput>)
     );
     revalidatePath("/barbers/barbers");
     revalidatePath(`/barbers/barbers/${id}`);
+  });
+}
+
+const PHOTO_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+const PHOTO_MAX_BYTES = 3 * 1024 * 1024;
+
+/** Photo for the agenda columns (master spec §7.2): PNG/JPEG/WebP up to 3 MB; the previous one stays if this fails. */
+export async function uploadBarberPhotoAction(id: string, formData: FormData) {
+  return barbersAction(async () => {
+    await requireBarbersAccess(["configure"]);
+    const file = formData.get("file");
+    if (!(file instanceof File) || file.size === 0) throw new BarbersError("photoInvalid");
+    const ext = PHOTO_TYPES[file.type];
+    if (!ext) throw new BarbersError("photoInvalid");
+    if (file.size > PHOTO_MAX_BYTES) throw new BarbersError("photoTooLarge");
+    const { tenant } = await requireUserAndTenant();
+    if (!(await getBarberRow(tenant.id, id))) throw new BarbersError("notFound");
+    const blob = await put(`barbers/${tenant.id}/people/${id}/photo.${ext}`, file, { access: "public", addRandomSuffix: true, contentType: file.type });
+    await auditedBarberUpdate(id, "barber.updated", ["photoUrl"], (tenantId) => setBarberPhoto(tenantId, id, blob.url));
+    revalidatePath(`/barbers/barbers/${id}`);
+    revalidatePath("/barbers/agenda");
+  });
+}
+
+export async function removeBarberPhotoAction(id: string) {
+  return barbersAction(async () => {
+    await requireBarbersAccess(["configure"]);
+    await auditedBarberUpdate(id, "barber.updated", ["photoUrl"], (tenantId) => setBarberPhoto(tenantId, id, null));
+    revalidatePath(`/barbers/barbers/${id}`);
+    revalidatePath("/barbers/agenda");
   });
 }
 

@@ -7,7 +7,7 @@ import type { ColumnMapping } from "@/lib/barbers/bulk-import";
 import { todayBusinessDate } from "@/lib/barbers/dates";
 import { BarbersError } from "@/lib/barbers/errors";
 import { listLocations } from "./locations";
-import { fileHash, getImport, readSheet, type StoredRow } from "./bulk-imports";
+import { assertFileNotImported, fileHash, getImport, readSheet, type StoredRow } from "./bulk-imports";
 import { showValue, type ImportPreview } from "@/lib/barbers/import-display";
 
 /**
@@ -50,6 +50,7 @@ async function loadExisting(tenantId: string): Promise<ExistingClient[]> {
 }
 
 export async function previewClientImport(tenantId: string, bytes: ArrayBuffer, fileName: string, o: ClientImportOptions): Promise<ClientPlan> {
+  await assertFileNotImported(tenantId, "clients", bytes);
   const [existing, locations] = await Promise.all([loadExisting(tenantId), listLocations(tenantId)]);
   return planClientImport({
     sheet: readSheet(bytes, fileName),

@@ -1182,7 +1182,9 @@
       "sectionHistory": "Cambios recientes",
       "historyViewAll": "Ver todo",
       "sourceBarber": "Porcentaje fijo del profesional",
-      "sectionRateChanges": "Cambios de comisión"
+      "sectionRateChanges": "Cambios de comisión",
+      "photoUpload": "Cambiar foto",
+      "photoRemove": "Quitar foto"
     },
     "locationsPage": {
       "title": "Sucursales",
@@ -1638,7 +1640,8 @@
         "customer": "Cliente",
         "services": "Servicios",
         "notes": "Notas",
-        "providesServices": "Presta servicios"
+        "providesServices": "Presta servicios",
+        "photoUrl": "Foto"
       },
       "actions": {
         "activity": {
@@ -1908,7 +1911,8 @@
       "noLocation": "Sin local",
       "shiftN": "Corte {n}",
       "asCashOutflowNoRegister": "Pagar desde la caja (no hay caja abierta)",
-      "fromRegister": "Caja"
+      "fromRegister": "Caja",
+      "deleteSaleReasonPrompt": "¿Por qué elimina esta venta? (obligatorio; queda en el Historial y las unidades vuelven al inventario)"
     },
     "tabCash": "Faltantes de caja",
     "roles": {
@@ -2046,7 +2050,10 @@
       "importAlreadyReverted": "Esta importación ya fue revertida.",
       "noRowsToImport": "No hay filas para guardar (todas tienen errores, están en revisión u omitidas).",
       "notEnoughStock": "No hay suficientes existencias: quedan {available}.",
-      "noServicesAssigned": "Este profesional no tiene servicios asignados. Un administrador debe asignárselos en Catálogos → Configurar agenda."
+      "noServicesAssigned": "Este profesional no tiene servicios asignados. Un administrador debe asignárselos en Catálogos → Configurar agenda.",
+      "photoInvalid": "La foto debe ser PNG, JPG o WebP.",
+      "photoTooLarge": "La foto pesa más de 3 MB. Use una más liviana.",
+      "fileAlreadyImported": "Este mismo archivo ya se importó ({file}, {date}). Si hay que repetirlo, primero revierta esa importación."
     },
     "tabGroupProducts": "Productos",
     "tabGroupReports": "Caja y reportes",
@@ -2640,7 +2647,8 @@
         "matchedByName": "Encontrado solo por el nombre: revise que sea el mismo producto",
         "notFound": "El producto no existe (en este tipo de importación no se crean productos)",
         "missingQuantity": "Falta la cantidad",
-        "missingLocation": "Falta la sucursal del inventario"
+        "missingLocation": "Falta la sucursal del inventario",
+        "priceBelowCost": "El precio ({price}) es menor que el costo ({cost})"
       },
       "stockChange": "Inventario: {before} → {after}",
       "summary": "{writes} se guardarán · {skipped} omitidos o en revisión · {errors} con errores (van al archivo de errores)",

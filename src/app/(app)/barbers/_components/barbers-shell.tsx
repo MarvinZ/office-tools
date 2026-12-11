@@ -54,11 +54,12 @@ const isMenu = (e: NavEntry): e is NavMenu => "items" in e;
  * (`visible`, from lib/barbers/permissions.ts).
  */
 const NAV: NavEntry[] = [
+  // Order of the master spec (Dec 2026): Inicio, Clientes, Agenda, Vender, Caja, … Liquidaciones, Reportes, Gestión, Auditoría.
   { href: "/barbers/panel", labelKey: "tabPanel", icon: LayoutDashboard },
+  { href: "/barbers/clients", labelKey: "tabClients", icon: Contact },
   { href: "/barbers/agenda", labelKey: "tabAgenda", icon: CalendarDays, exact: true },
   { href: "/barbers", labelKey: "tabLog", icon: Scissors, exact: true },
   { href: "/barbers/register", labelKey: "tabRegister", icon: Wallet },
-  { href: "/barbers/clients", labelKey: "tabClients", icon: Contact },
   { href: "/barbers/vales", labelKey: "tabVales", icon: Banknote },
   { href: "/barbers/tips", labelKey: "tabTips", icon: HandCoins },
   {
@@ -100,9 +101,9 @@ const NAV: NavEntry[] = [
       { href: "/barbers/agenda/settings", labelKey: "tabAgendaSettings", icon: CalendarCog },
       { href: "/barbers/payment-methods", labelKey: "tabPaymentMethods", icon: CreditCard },
       { href: "/barbers/settings", labelKey: "tabSettings", icon: SlidersHorizontal },
-      { href: "/barbers/history", labelKey: "tabHistory", icon: History },
     ],
   },
+  { href: "/barbers/history", labelKey: "tabHistory", icon: History },
   { href: "/barbers/help", labelKey: "tabHelp", icon: LifeBuoy },
 ];
 
