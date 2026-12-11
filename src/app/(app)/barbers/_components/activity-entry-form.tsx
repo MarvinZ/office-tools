@@ -2,9 +2,11 @@
 
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { Package, X } from "lucide-react";
+import { Package, PauseCircle, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { logTicketAction } from "../actions";
+import { holdOrderAction, logTicketAction, removeHeldOrderAction } from "../actions";
+import type { HeldOrder } from "@/services/barbers/held-orders";
+import { heldOrderLabel, type HeldCart } from "@/lib/barbers/held-orders";
 import { productSaleFigures } from "@/lib/barbers/product-commissions";
 import { fmtColones } from "@/lib/barbers/currency";
 import RecentActivityList from "./recent-activity-list";
@@ -78,7 +80,10 @@ export default function ActivityEntryForm({
   products,
   colleagues,
   appointment = null,
+  heldOrders = [],
 }: {
+  /** Orders on hold at this location (Vender, master spec §11). */
+  heldOrders?: HeldOrder[];
   /** Charging an agenda appointment: prefills collaborator, client and services. */
   appointment?: { id: string; barberId: string; clientId: string | null; customerName: string; startMinute: number; services: { serviceId: string; price: number }[] } | null;
   locationId: string;
@@ -135,6 +140,7 @@ export default function ActivityEntryForm({
   );
   const [productLines, setProductLines] = useState<ProductLine[]>([]);
   const [savedNote, setSavedNote] = useState<string | null>(null);
+  const [held, setHeld] = useState(heldOrders);
 
   const productById = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
 
@@ -253,6 +259,94 @@ export default function ActivityEntryForm({
 
   function removeLine(clientId: string) {
     setLines((prev) => prev.filter((l) => l.clientId !== clientId));
+  }
+
+  /** Empties the ticket (keeps collaborator and payment method). */
+  function clearCart() {
+    setLines([]);
+    setProductLines([]);
+    setClient({ id: null, name: "" });
+    setSplitRows(null);
+    setCreditTo("");
+    setDiscountReason("");
+    setTip("");
+    setCashReceived("");
+    if (appointmentId) {
+      setAppointmentId(null);
+      window.history.replaceState(null, "", `/barbers?locationId=${locationId}`);
+    }
+  }
+
+  // Orders on hold: park the cart (customer still waiting) and pick it up later.
+  function holdOrder() {
+    setError(null);
+    if (lineCount === 0) {
+      setError(t("log.errorEmptyCart"));
+      return;
+    }
+    const cart: HeldCart = {
+      barberId,
+      clientId: client.id,
+      customerName: client.name,
+      appointmentId,
+      services: lines.map((l) => ({ serviceId: l.serviceId, priceCharged: l.priceCharged })),
+      products: productLines.map((l) => ({ productId: l.productId, quantity: l.quantity, earner: l.earner })),
+      discountReason,
+      tip,
+    };
+    const label = heldOrderLabel(cart, { service: (id) => serviceById.get(id)?.name, product: (id) => productById.get(id)?.name });
+    startTransition(async () => {
+      try {
+        const order = await unwrap(holdOrderAction(locationId, cart, label));
+        setHeld((prev) => [order, ...prev]);
+        clearCart();
+        setLastTicketId(null);
+        setSavedNote(t("held.saved", { name: order.label }));
+      } catch (e) {
+        setError(e instanceof Error ? e.message : t("log.errorSubmitFailed"));
+      }
+    });
+  }
+
+  function resumeOrder(order: HeldOrder) {
+    setError(null);
+    if (lineCount > 0) {
+      setError(t("held.cartNotEmpty"));
+      return;
+    }
+    startTransition(async () => {
+      try {
+        await unwrap(removeHeldOrderAction(order.id));
+        const c = order.cart;
+        setHeld((prev) => prev.filter((o) => o.id !== order.id));
+        if (barbers.some((b) => b.id === c.barberId)) setBarberId(c.barberId);
+        setClient({ id: c.clientId, name: c.customerName });
+        setAppointmentId(c.appointmentId);
+        // Services or products retired since then are left out.
+        setLines(c.services.flatMap((s) => {
+          const service = serviceById.get(s.serviceId);
+          return service ? [{ clientId: crypto.randomUUID(), serviceId: s.serviceId, serviceName: service.name, priceCharged: s.priceCharged }] : [];
+        }));
+        setProductLines(c.products.filter((p) => productById.has(p.productId)).map((p) => ({ clientId: crypto.randomUUID(), ...p })));
+        setDiscountReason(c.discountReason);
+        setTip(c.tip);
+        setSavedNote(null);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : t("log.errorSubmitFailed"));
+      }
+    });
+  }
+
+  function discardOrder(order: HeldOrder) {
+    if (!window.confirm(t("held.discardConfirm", { name: order.label }))) return;
+    startTransition(async () => {
+      try {
+        await unwrap(removeHeldOrderAction(order.id));
+        setHeld((prev) => prev.filter((o) => o.id !== order.id));
+      } catch (e) {
+        setError(e instanceof Error ? e.message : t("log.errorSubmitFailed"));
+      }
+    });
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -380,6 +474,33 @@ export default function ActivityEntryForm({
 
   return (
     <div className="flex flex-col gap-8">
+      {held.length > 0 && (
+        <section className="flex flex-col gap-2 rounded-2xl border border-amber-200 bg-amber-50/60 p-4 dark:border-amber-900 dark:bg-amber-950/30">
+          <h2 className="text-sm font-semibold text-amber-900 dark:text-amber-300">{t("held.title", { count: held.length })}</h2>
+          <ul className="flex flex-col divide-y divide-amber-200/70 dark:divide-amber-900/60">
+            {held.map((o) => (
+              <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                <span className="text-black dark:text-white">
+                  <span className="font-medium">{o.label}</span>
+                  <span className="ml-2 text-xs text-zinc-500">
+                    {t("held.items", { count: o.cart.services.length + o.cart.products.length })} ·{" "}
+                    {new Date(o.createdAt).toLocaleTimeString("es-CR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Costa_Rica" })}
+                  </span>
+                </span>
+                <span className="flex gap-2">
+                  <button type="button" disabled={pending} onClick={() => resumeOrder(o)} className="rounded-lg bg-black px-3 py-1 text-xs font-medium text-white disabled:opacity-50 dark:bg-white dark:text-black">
+                    {t("held.resume")}
+                  </button>
+                  <button type="button" disabled={pending} onClick={() => discardOrder(o)} className="rounded-lg px-2 py-1 text-xs text-zinc-500 hover:text-red-600 disabled:opacity-50">
+                    {t("held.discard")}
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <form onSubmit={handleSubmit} className="flex flex-col gap-5 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 sm:p-6">
         {barbers.length === 0 && (
           <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-900/20 dark:text-amber-400">
@@ -734,7 +855,16 @@ export default function ActivityEntryForm({
           </p>
         )}
 
-        <div className="flex justify-end">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            onClick={holdOrder}
+            disabled={pending || lineCount === 0 || !!creditTo}
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-200 px-4 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-900 sm:w-auto"
+          >
+            <PauseCircle size={15} />
+            {t("held.hold")}
+          </button>
           <button
             type="submit"
             disabled={pending || barbers.length === 0 || paymentMethods.length === 0 || lineCount === 0}

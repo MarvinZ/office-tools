@@ -2087,7 +2087,8 @@
       "discountOverLimit": "The discount is above the cashier limit ({max} %). An admin can authorize it.",
       "discountLimitRange": "The maximum discount must be between 0 % and 100 %.",
       "clientHasNoEmail": "The client has no email on file.",
-      "emailFailed": "The email couldn't be sent. Try again."
+      "emailFailed": "The email couldn't be sent. Try again.",
+      "emptyHeldOrder": "Add at least one service or product before putting it on hold."
     },
     "tabGroupProducts": "Products",
     "tabGroupReports": "Cash & reports",
@@ -3147,7 +3148,17 @@
       "concept": "Concept",
       "serviceCount": "Number of services"
     },
-    "tabSalesReport": "Sales report"
+    "tabSalesReport": "Sales report",
+    "held": {
+      "hold": "Put on hold",
+      "title": "{count, plural, one {# order on hold} other {# orders on hold}}",
+      "items": "{count, plural, one {# line} other {# lines}}",
+      "resume": "Resume",
+      "discard": "Discard",
+      "discardConfirm": "Discard {name}'s order on hold? Nothing was charged.",
+      "saved": "{name}'s order is on hold. Resume it from the list above.",
+      "cartNotEmpty": "Charge or hold the current sale before resuming another one."
+    }
   },
   "webhooks": {
     "page": {

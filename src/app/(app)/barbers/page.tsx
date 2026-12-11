@@ -6,6 +6,7 @@ import { listLocations } from "@/services/barbers/locations";
 import { listServices, getMostUsedServicesAtLocation } from "@/services/barbers/catalog";
 import { listPaymentMethods, ensureDefaultPaymentMethods } from "@/services/barbers/payment-methods";
 import { listActivities, resolveEffectiveCommissionRates } from "@/services/barbers/activities";
+import { listHeldOrders } from "@/services/barbers/held-orders";
 import { listRoster } from "@/services/barbers/roster";
 import { getBarberSettings } from "@/services/barbers/settings";
 import { startOfBusinessDay, endOfBusinessDay, fmtDay, todayBusinessDate } from "@/lib/barbers/dates";
@@ -70,7 +71,7 @@ export default async function BarbersLogPage({
 
   const today = todayBusinessDate();
 
-  const [barbersAtLocation, allServices, allPaymentMethods, favoriteServices, roster, todaysActivities, priceRows, settings, allProducts, register, authorizedRows] = await Promise.all([
+  const [barbersAtLocation, allServices, allPaymentMethods, favoriteServices, roster, todaysActivities, priceRows, settings, allProducts, register, authorizedRows, heldOrders] = await Promise.all([
     listBarbersAtLocation(tenant.id, selectedLocation.id),
     listServices(tenant.id),
     listPaymentMethods(tenant.id),
@@ -90,6 +91,7 @@ export default async function BarbersLogPage({
       .select({ barberId: barberAuthorizedServices.barberId, serviceId: barberAuthorizedServices.serviceId })
       .from(barberAuthorizedServices)
       .where(eq(barberAuthorizedServices.tenantId, tenant.id)),
+    listHeldOrders(tenant.id, selectedLocation.id),
   ]);
   // Who can receive a service on credit: every active person (professionals and staff).
   const colleagues = (await listBarbers(tenant.id))
@@ -189,6 +191,7 @@ export default async function BarbersLogPage({
         effectiveRateMap={effectiveRateMap}
         authorized={authorizedRows}
         initialActivities={todaysActivities}
+        heldOrders={heldOrders}
         ivaRate={settings.ivaRate}
         colleagues={colleagues}
         products={allProducts

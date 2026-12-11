@@ -2087,7 +2087,8 @@
       "discountOverLimit": "El descuento supera el máximo permitido a cajeras ({max} %). Un administrador puede autorizarlo.",
       "discountLimitRange": "El descuento máximo debe estar entre 0 % y 100 %.",
       "clientHasNoEmail": "El cliente no tiene correo registrado.",
-      "emailFailed": "No se pudo enviar el correo. Intente de nuevo."
+      "emailFailed": "No se pudo enviar el correo. Intente de nuevo.",
+      "emptyHeldOrder": "Agregue al menos un servicio o producto antes de ponerlo en espera."
     },
     "tabGroupProducts": "Productos",
     "tabGroupReports": "Caja y reportes",
@@ -3147,7 +3148,17 @@
       "concept": "Concepto",
       "serviceCount": "Cantidad de servicios"
     },
-    "tabSalesReport": "Reporte de ventas"
+    "tabSalesReport": "Reporte de ventas",
+    "held": {
+      "hold": "Poner en espera",
+      "title": "{count, plural, one {# orden en espera} other {# órdenes en espera}}",
+      "items": "{count, plural, one {# línea} other {# líneas}}",
+      "resume": "Retomar",
+      "discard": "Descartar",
+      "discardConfirm": "¿Descartar la orden en espera de {name}? No se cobró nada.",
+      "saved": "Orden de {name} en espera. Retómela desde la lista de arriba.",
+      "cartNotEmpty": "Cobre o ponga en espera la venta actual antes de retomar otra."
+    }
   },
   "webhooks": {
     "page": {

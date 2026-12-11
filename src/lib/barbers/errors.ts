@@ -10,6 +10,7 @@ export type BarbersErrorCode =
   | "notAuthenticated"
   | "forbidden"
   | "notFound"
+  | "emptyHeldOrder"
   | "fileAlreadyImported"
   | "invalidColor"
   | "logoInvalid"

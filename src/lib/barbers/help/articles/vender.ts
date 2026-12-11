@@ -44,6 +44,16 @@ Si la administración le limitó a ciertas sucursales, solo podrá vender en esa
 - **Propina:** escriba el monto en **Propina**. Queda a nombre del profesional del tiquete (se ve en Propinas y se suma a su transferencia); no se suma al total a cobrar.
 - **Vuelto:** cuando se paga en efectivo, escriba lo que entregó el cliente en **Efectivo recibido** y el sistema muestra el **Vuelto**. Es solo una ayuda; no se guarda.
 
+### Órdenes en espera
+
+Si el cliente todavía no paga (por ejemplo, va a agregar otro servicio o espera a alguien), toque **Poner en espera**. La venta se guarda sin cobrar y la pantalla queda libre para atender a otro cliente.
+
+- Las órdenes en espera aparecen arriba del formulario, con el nombre del cliente y la hora.
+- **Retomar** vuelve a cargar los servicios, productos, cliente, descuento y propina. Revise los precios y la forma de pago, y cobre como siempre.
+- **Descartar** la borra; no se había cobrado nada.
+- Para retomar una orden, la venta actual debe estar vacía (cóbrela o póngala en espera primero).
+- Una orden en espera no cuenta como venta, ni para la caja ni para el pago de nadie, hasta que se cobra.
+
 ### Comprobante para el cliente
 
 Después de guardar, junto al mensaje verde aparece **Ver comprobante**. También puede abrirlo luego con el ícono de recibo en la lista de servicios del día.
