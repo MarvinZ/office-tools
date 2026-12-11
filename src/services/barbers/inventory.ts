@@ -3,7 +3,7 @@ import Decimal from "decimal.js";
 import { db } from "@/db";
 import { locations, products, productStock, productStockMovements } from "@/db/schema";
 import { BarbersError } from "@/lib/barbers/errors";
-import { stockChangeProblem, type StockChange } from "@/lib/barbers/inventory";
+import { countDifferences, stockChangeProblem, type StockChange } from "@/lib/barbers/inventory";
 
 /**
  * Inventory (NOURA products & inventory, Dec 2026): stock per product and
@@ -211,4 +211,51 @@ export async function setMinStock(tenantId: string, productId: string, locationI
   } else {
     await minStockStatement(tenantId, productId, locationId, minStock);
   }
+}
+
+/** Every movement of one product at one location (for the per-product history). */
+export async function productMovements(tenantId: string, productId: string, locationId: string) {
+  const rows = await db
+    .select({
+      id: productStockMovements.id,
+      createdAt: productStockMovements.createdAt,
+      kind: productStockMovements.kind,
+      quantity: productStockMovements.quantity,
+      note: productStockMovements.note,
+      createdBy: productStockMovements.createdBy,
+    })
+    .from(productStockMovements)
+    .where(and(eq(productStockMovements.tenantId, tenantId), eq(productStockMovements.productId, productId), eq(productStockMovements.locationId, locationId)));
+  return rows.map((r) => ({ ...r, quantity: Number(r.quantity) }));
+}
+
+/**
+ * A physical count confirmed by an admin (master spec §10): each counted
+ * product whose count differs from the stock right now gets a "count
+ * correction" adjustment for the difference, all in one batch sharing a ref.
+ * Computed against the stock at confirmation, so a sale made while counting
+ * isn't overwritten.
+ */
+export async function applyPhysicalCount(
+  tenantId: string,
+  userId: string,
+  locationId: string,
+  counts: { productId: string; counted: number }[]
+) {
+  if (counts.some((c) => !Number.isFinite(c.counted) || c.counted < 0)) throw new BarbersError("quantityInvalid");
+  const [loc] = await db.select({ id: locations.id }).from(locations).where(and(eq(locations.tenantId, tenantId), eq(locations.id, locationId))).limit(1);
+  if (!loc) throw new BarbersError("notFound");
+  const ids = [...new Set(counts.map((c) => c.productId))];
+  if (ids.length === 0) throw new BarbersError("noRowsToImport");
+  const owned = await db.select({ id: products.id }).from(products).where(and(eq(products.tenantId, tenantId), inArray(products.id, ids)));
+  if (owned.length !== ids.length) throw new BarbersError("notFound");
+  const stock = await stockByProduct(tenantId, ids);
+  const diffs = countDifferences(counts.map((c) => ({ productId: c.productId, system: stock.get(c.productId)?.[locationId] ?? 0, counted: c.counted })));
+  if (diffs.length === 0) return { adjusted: 0, diffs };
+  const refId = crypto.randomUUID();
+  const statements = diffs.flatMap((d) =>
+    stockDeltaStatements({ tenantId, productId: d.productId, locationId, kind: "adjustment", delta: d.difference, userId, refId, note: "countCorrection · physicalCount" })
+  );
+  await db.batch(statements as unknown as Parameters<typeof db.batch>[0]);
+  return { adjusted: diffs.length, diffs };
 }
