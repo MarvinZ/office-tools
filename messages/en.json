@@ -1437,7 +1437,7 @@
       "carryUndo": "Undo",
       "reopenReasonPrompt": "Why are you reopening this fortnight? (required)",
       "colServicesReceived": "Services received",
-      "colNonInvoiced": "Outside invoice",
+      "colNonInvoiced": "Complement without IVA",
       "colNetBillable": "Billable net",
       "colPendingBalance": "Pending balance",
       "corrected": "Corrected (reopened)",
@@ -1490,7 +1490,10 @@
         "servicesReceived": "Services received from colleagues",
         "nonInvoiced": "Paid outside the invoice",
         "netBillable": "Billable net",
-        "shortfall": "Pending balance (not invoiced)"
+        "shortfall": "Pending balance (not invoiced)",
+        "taxableIncome": "50 % taxable (before IVA)",
+        "netTaxable": "Taxable net",
+        "complement": "50 % complement without IVA"
       },
       "mixedSheet": "By rate",
       "sendInvoiceTo": "Send the electronic invoice to:"

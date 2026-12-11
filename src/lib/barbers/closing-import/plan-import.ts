@@ -33,6 +33,13 @@ export type ImportBarber = AliasCandidate & {
   fixedCommissionRate: number | null;
   /** Fixed rate in force on a date (dated changes); overrides fixedCommissionRate. */
   fixedRateOn?: (date: string) => number | null;
+  /**
+   * Share of the base that bears IVA (barbers.iva_base_rate). Below 1 the
+   * closings write that share (Maicol: 100 % paid as 50 % with IVA + 50 %
+   * complement, written "50 %"), so a written rate = fixed × ivaBaseRate is
+   * expected, not a conflict (Regla especial Maicol, 4 Dec 2026, MAI-01).
+   */
+  ivaBaseRate?: number;
 };
 
 export type ImportPaymentMethod = { id: string; code: ClosingPaymentMethod; feeRate: number };
@@ -207,6 +214,7 @@ export function planClosingImport(input: {
   const fixedRate = new Map(
     barbers.map((b) => [b.id, b.fixedRateOn && day ? b.fixedRateOn(day) : b.fixedCommissionRate])
   );
+  const barberById = new Map(barbers.map((b) => [b.id, b]));
   const methodByCode = new Map(paymentMethods.map((m) => [m.code, m]));
   const unknown = new Map<string, UnknownName>();
 
@@ -243,7 +251,7 @@ export function planClosingImport(input: {
 
     const fixed = fixedRate.get(barberId) ?? null;
     let commissionRate = fixed ?? r.rate;
-    if (fixed != null && r.rate != null && Math.abs(fixed - r.rate) > 1e-9) {
+    if (fixed != null && r.rate != null && Math.abs(fixed - r.rate) > 1e-9 && !isSplitShare(barberById.get(barberId), fixed, r.rate)) {
       plan.rateConflicts.push({ sourceRow: r.sourceRow, barberId, written: r.rate, fixed });
       plan.warnings.push({ code: "rate_differs", sourceRow: r.sourceRow, barberId, values: { written: r.rate, applied: fixed } });
     }
@@ -358,4 +366,10 @@ export function isPlanReady(plan: ClosingPlan): boolean {
     plan.dateConflict === null &&
     (plan.rateConflicts.length === 0 || plan.ratesConfirmed)
   );
+}
+
+/** The written % is the IVA-bearing share of a split-IVA person's fixed rate (Maicol's 50 %). */
+function isSplitShare(b: ImportBarber | undefined, fixed: number, written: number): boolean {
+  const share = b?.ivaBaseRate;
+  return share != null && share > 0 && share < 1 && Math.abs(fixed * share - written) < 1e-9;
 }

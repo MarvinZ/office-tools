@@ -93,6 +93,19 @@ describe("planClosingImport", () => {
     expect(p.totals).toMatchObject({ billed: 14130, services: 13000, supplier: 1130 });
   });
 
+  it("MAI-01: Maicol's lines written at 50 % (his IVA-bearing share of 100 %) import without a question", () => {
+    const wb = closing({ b3: NOV_14, services: [["1.", null, "MAICOL", "CORTE", 6000, 0.5, "EFECTIVO"], ["2.", null, "MAICOL", "BARBA", 3000, 1, "EFECTIVO"]] });
+    const maicol: ImportBarber = { id: "maicol", names: ["Maicol"], fixedCommissionRate: 1, ivaBaseRate: 0.5 };
+    const p = planClosingImport({ workbook: wb, fileName: "CIERRE 14-11-2026.xlsx", barbers: [...BARBERS, maicol], paymentMethods: METHODS });
+    expect(p.rateConflicts).toEqual([]);
+    expect(isPlanReady(p)).toBe(true);
+    // Stored at 100 %: the engine pays 50 % with IVA + 50 % complement (MAI-02: never doubled).
+    expect(p.activities.map((a) => a.commissionRate)).toEqual([1, 1]);
+    // Any other % (e.g. 60 %) for him is still a question.
+    const other = planClosingImport({ workbook: closing({ b3: NOV_14, services: [["1.", null, "MAICOL", "CORTE", 6000, 0.6, "EFECTIVO"]] }), fileName: "CIERRE 14-11-2026.xlsx", barbers: [maicol], paymentMethods: METHODS });
+    expect(other.rateConflicts).toHaveLength(1);
+  });
+
   it("blocks on unknown names until someone decides who they are", () => {
     const wb = closing({ services: [["1.", null, "LUIS", "CORTE", 4000, 0.5, "EFECTIVO"]] });
     const first = plan(wb);

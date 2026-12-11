@@ -300,6 +300,30 @@ describe("accountant reference, 1–15 Nov 2026", () => {
     expect(r.transfer).toBe(480657.09);
   });
 
+  // "Regla especial de liquidación de Maicol Ramírez" (4 Dec 2026), MAI-03/04:
+  // 50 % with IVA (all deductions, once) + 50 % complement without IVA.
+  it("Maicol 16–30 Nov 2026: Parte A ₡261,946.90, complement ₡261,946.90, transfer ₡503,814.25", () => {
+    const input = {
+      lines: fortnight(103000, 489000, 12, 1), // ₡592,000 billed, ₡103,000 by card, 12 days
+      productCredit: [16410],
+      vales: [12800],
+      profile: { ivaBaseRate: 0.5 },
+    };
+    const r = settle(input, ACCOUNTANT);
+    expect(r.cardFee).toBe(6695);
+    expect(r.maintenance).toBe(12000);
+    expect(r.totalExpenses).toBe(47905);
+    expect(r.ivaBase).toBe(214041.9);
+    expect(r.iva).toBe(27825.45);
+    expect(r.invoice).toBe(241867.35);
+    expect(r.nonInvoiced).toBe(261946.9);
+    expect(r.transfer).toBe(503814.25);
+    // MAI-04: ₡1,000 more in deductions comes off Parte A; the complement stays.
+    const more = settle({ ...input, vales: [12800, 1000] }, ACCOUNTANT);
+    expect(more.ivaBase).toBe(213041.9);
+    expect(more.nonInvoiced).toBe(261946.9);
+  });
+
   it("Genesis at 60%: transfer ₡305,048.01", () => {
     const r = settle(
       { lines: fortnight(106200, 508100, 13, 0.6), productCredit: [22520], vales: [13800] },

@@ -1437,7 +1437,7 @@
       "carryUndo": "Deshacer",
       "reopenReasonPrompt": "¿Por qué reabre esta quincena? (obligatorio)",
       "colServicesReceived": "Servicios recibidos",
-      "colNonInvoiced": "Fuera de factura",
+      "colNonInvoiced": "Complemento sin IVA",
       "colNetBillable": "Neto facturable",
       "colPendingBalance": "Saldo pendiente",
       "corrected": "Corregido (reabierta)",
@@ -1490,7 +1490,10 @@
         "servicesReceived": "Servicios recibidos de compañeros",
         "nonInvoiced": "Pagado fuera de la factura",
         "netBillable": "Neto facturable",
-        "shortfall": "Saldo pendiente (no se factura)"
+        "shortfall": "Saldo pendiente (no se factura)",
+        "taxableIncome": "50 % gravable (antes del IVA)",
+        "netTaxable": "Neto gravable",
+        "complement": "Complemento 50 % sin IVA"
       },
       "mixedSheet": "Por porcentaje",
       "sendInvoiceTo": "Enviar la factura electrónica a:"

@@ -107,6 +107,7 @@ export async function loadImportContext(tenantId: string): Promise<ImportContext
         const ctx = rates.get(b.id);
         return ctx ? scopeRateOn(ctx.changes, null, date, ctx.baselines.fixed) : null;
       },
+      ivaBaseRate: Number(b.ivaBaseRate),
     })),
     barberNames: Object.fromEntries(barberRows.map((b) => [b.id, `${b.firstName} ${b.lastName}`])),
     paymentMethods: methods,

@@ -24,6 +24,9 @@ export type SettlementDocLineKey =
   | "iva"
   | "invoice"
   | "nonInvoiced"
+  | "taxableIncome"
+  | "netTaxable"
+  | "complement"
   | "tips"
   | "transfer";
 
@@ -33,6 +36,8 @@ export type SettlementDocLine = {
   /** "+" adds, "−" deducts, "=" is a subtotal/result. */
   sign: "+" | "−" | "=";
   strong?: boolean;
+  /** Shown highlighted (Maicol's complement, so it isn't mistaken for an extra commission). */
+  highlight?: boolean;
 };
 
 /**
@@ -45,20 +50,14 @@ export function settlementDocLines(
   s: BarberSettlement,
   audience: "internal" | "receipt" = "internal"
 ): SettlementDocLine[] {
+  // 50 % with IVA + 50 % complement (Maicol, "Regla especial", Dec 2026): the
+  // deductions come off the taxable half once; the complement is added after
+  // the invoice, without IVA. Only while the taxable net isn't negative.
+  if (s.taxableIncome != null && s.net >= 0 && s.ivaBase >= 0) return splitLines(s, audience);
   const lines: SettlementDocLine[] = [{ key: "serviceIncome", amount: s.serviceIncome, sign: "+" }];
   if (s.addition !== 0) lines.push({ key: "addition", amount: s.addition, sign: "+" });
+  pushDeductions(lines, s);
   lines.push(
-    { key: "cardFee", amount: s.cardFee, sign: "−" },
-    { key: "maintenance", amount: s.maintenance, sign: "−" },
-    { key: "productCredit", amount: s.productCredit, sign: "−" },
-    ...(s.servicesReceived !== 0
-      ? [{ key: "servicesReceived" as const, amount: s.servicesReceived, sign: "−" as const }]
-      : []),
-    { key: "vales", amount: s.vales, sign: "−" },
-    ...(s.carryOver !== 0 ? [{ key: "carryOver" as const, amount: s.carryOver, sign: "−" as const }] : []),
-    ...(s.warrantyClawback !== 0
-      ? [{ key: "warrantyClawback" as const, amount: s.warrantyClawback, sign: "−" as const }]
-      : []),
     { key: "net", amount: s.net, sign: "=" },
     // A negative net isn't billed: billable net 0 and the rest as a pending balance.
     ...(s.net < 0
@@ -73,6 +72,38 @@ export function settlementDocLines(
       : [{ key: "iva" as const, amount: s.iva, sign: (s.ivaInformative ? "=" : "+") as "=" | "+" }]),
     { key: "invoice", amount: s.invoice, sign: "=" },
     ...(s.nonInvoiced !== 0 ? [{ key: "nonInvoiced" as const, amount: s.nonInvoiced, sign: "+" as const }] : []),
+    { key: "tips", amount: s.tips, sign: "+" },
+    { key: "transfer", amount: s.transfer, sign: "=", strong: true }
+  );
+  return lines;
+}
+
+function pushDeductions(lines: SettlementDocLine[], s: BarberSettlement) {
+  lines.push(
+    { key: "cardFee", amount: s.cardFee, sign: "−" },
+    { key: "maintenance", amount: s.maintenance, sign: "−" },
+    { key: "productCredit", amount: s.productCredit, sign: "−" },
+    ...(s.servicesReceived !== 0
+      ? [{ key: "servicesReceived" as const, amount: s.servicesReceived, sign: "−" as const }]
+      : []),
+    { key: "vales", amount: s.vales, sign: "−" },
+    ...(s.carryOver !== 0 ? [{ key: "carryOver" as const, amount: s.carryOver, sign: "−" as const }] : []),
+    ...(s.warrantyClawback !== 0
+      ? [{ key: "warrantyClawback" as const, amount: s.warrantyClawback, sign: "−" as const }]
+      : []),
+  );
+}
+
+function splitLines(s: BarberSettlement, audience: "internal" | "receipt"): SettlementDocLine[] {
+  const lines: SettlementDocLine[] = [{ key: "taxableIncome", amount: s.taxableIncome ?? 0, sign: "+" }];
+  pushDeductions(lines, s);
+  lines.push({ key: "netTaxable", amount: s.ivaBase, sign: "=" });
+  if (!(audience === "receipt" && s.ivaInformative)) {
+    lines.push({ key: "iva", amount: s.iva, sign: s.ivaInformative ? "=" : "+" });
+  }
+  lines.push(
+    { key: "invoice", amount: s.invoice, sign: "=" },
+    { key: "complement", amount: s.nonInvoiced, sign: "+", highlight: true },
     { key: "tips", amount: s.tips, sign: "+" },
     { key: "transfer", amount: s.transfer, sign: "=", strong: true }
   );

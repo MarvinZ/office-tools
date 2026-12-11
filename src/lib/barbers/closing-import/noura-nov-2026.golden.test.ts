@@ -16,7 +16,8 @@ import { computeBarberSettlement, type BarberSettlementInput, type SettlementLin
 
 const ROOT = process.cwd();
 const DIRS = ["docs/files", "fixtures/noura/2026-11-1/cierres", "fixtures/noura/2026-11-1/contador"].map((d) => path.join(ROOT, d));
-const files = DIRS.filter(existsSync).flatMap((d) => readdirSync(d).map((f) => path.join(d, f)));
+// Recursive: the client files get sorted into dated subfolders.
+const files = DIRS.filter(existsSync).flatMap((d) => readdirSync(d, { recursive: true, encoding: "utf8" }).map((f) => path.join(d, f)));
 const slipsFile = files.find((f) => path.basename(f).startsWith("Comprobantes DEL 01 AL 15 DE NOVIEMBRE 2026"));
 const closings = new Map<string, string>(); // date → file (first copy wins)
 for (const f of files) {

@@ -32,7 +32,7 @@ Un archivo marcado como **Requiere atención** no se importa hasta que usted dec
 
 - **¿Quién es?** Aparece cuando un nombre del archivo no coincide con el nombre ni con el alias de ninguna persona. Elija a la persona correcta, **Crear "nombre" como profesional nuevo** o **No es profesional (omitir)**. Su respuesta se guarda como alias para reconocerlo la próxima vez.
 - **Fecha distinta.** Si el nombre del archivo dice una fecha y la hoja dice otra, el sistema pregunta de qué día es. Marque la opción correcta ("Es del…").
-- **Porcentajes escritos distintos al % fijo de la persona.** Si una línea tiene escrito un porcentaje diferente al porcentaje fijo de esa persona, marque **Aplicar el % fijo de cada persona a estas líneas**. Si el % fijo no es el correcto, corríjalo primero en la ficha de la persona y vuelva a elegir los archivos.
+- **Porcentajes escritos distintos al % fijo de la persona.** Si una línea tiene escrito un porcentaje diferente al porcentaje fijo de esa persona, marque **Aplicar el % fijo de cada persona a estas líneas**. Si el % fijo no es el correcto, corríjalo primero en la ficha de la persona y vuelva a elegir los archivos. Las líneas de Maicol escritas al 50 % no preguntan: es su parte gravable (ver la guía de liquidaciones).
 - **Salidas de efectivo no cargadas a un profesional.** Para cada salida, deje **Gasto del salón** o elija **Cargar a** la persona que corresponde. A veces el sistema sugiere un nombre ("¿quizás…?").
 
 Revise también las advertencias de cada archivo (por ejemplo, cuando las líneas no suman el total de la hoja). Si no hay nada que revisar, verá "Sin advertencias."
