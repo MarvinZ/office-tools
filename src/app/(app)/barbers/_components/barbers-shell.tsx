@@ -19,6 +19,7 @@ import {
   Calculator,
   SlidersHorizontal,
   Palette,
+  TrendingUp,
   History,
   FileUp,
   ShoppingBag,
@@ -80,6 +81,7 @@ const NAV: NavEntry[] = [
     labelKey: "tabGroupReports",
     icon: PieChart,
     items: [
+      { href: "/barbers/sales-report", labelKey: "tabSalesReport", icon: TrendingUp },
       { href: "/barbers/closings-report", labelKey: "tabClosingsReport", icon: ClipboardList },
       { href: "/barbers/cash", labelKey: "tabCash", icon: Coins },
       { href: "/barbers/expenses", labelKey: "tabExpenses", icon: Receipt },

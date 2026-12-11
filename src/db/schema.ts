@@ -1297,6 +1297,23 @@ export const barberTicketReceipts = pgTable(
   ]
 );
 
+// Orders on hold in Vender (master spec §11): the front desk parks a cart
+// (customer still waiting, paying later) and resumes it. Just the form's
+// draft as JSON; nothing is charged, priced or audited until it's saved.
+export const barberHeldOrders = pgTable(
+  "barber_held_orders",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id").notNull().references(() => tenants.id),
+    locationId: text("location_id").notNull().references(() => locations.id, { onDelete: "cascade" }),
+    label: text("label").notNull(),
+    cart: jsonb("cart").notNull(),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [index("barber_held_orders_location_idx").on(t.tenantId, t.locationId)]
+);
+
 // A customer of the shop (NOURA Módulo 1 §10–11: client activity, birthdays,
 // ages). Picked or created at the front desk; services and product sales point
 // at it with client_id (customer_name keeps the name as written). Personal

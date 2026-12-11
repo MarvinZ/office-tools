@@ -12,6 +12,8 @@ import { requireBarbersLocation } from "@/services/barbers/roles";
 import { BarbersError } from "@/lib/barbers/errors";
 import { barbersAction } from "@/services/barbers/action";
 import { logTicket, type TicketInput } from "@/services/barbers/tickets";
+import { createHeldOrder, deleteHeldOrder, getHeldOrderLocation } from "@/services/barbers/held-orders";
+import { parseHeldCart } from "@/lib/barbers/held-orders";
 
 async function requireUserAndTenant() {
   const [user, tenant] = await Promise.all([currentUser(), requireTenant()]);
@@ -156,5 +158,31 @@ export async function checkOutBarberAction(locationId: string, barberId: string,
     const tenant = await requireTenant();
     await checkOutBarber(tenant.id, locationId, barberId, workDate);
     revalidatePath("/barbers");
+  });
+}
+
+// ── Orders on hold (Vender) ──────────────────────────────────────────────
+// Drafts only: nothing is charged until the resumed cart is saved as a ticket,
+// so these aren't audited.
+
+export async function holdOrderAction(locationId: string, rawCart: unknown, label: string) {
+  return barbersAction(async () => {
+    await requireBarbersLocation(["operate"], locationId);
+    const { userId, tenant } = await requireUserAndTenant();
+    const cart = parseHeldCart(rawCart);
+    if (!cart) throw new BarbersError("emptyHeldOrder");
+    return createHeldOrder(tenant.id, userId, locationId, label.trim() || "—", cart);
+  });
+}
+
+/** Resume or discard: either way the held copy goes away. */
+export async function removeHeldOrderAction(id: string) {
+  return barbersAction(async () => {
+    const { tenant } = await requireUserAndTenant();
+    const locationId = await getHeldOrderLocation(tenant.id, id);
+    if (!locationId) throw new BarbersError("notFound");
+    await requireBarbersLocation(["operate"], locationId);
+    await deleteHeldOrder(tenant.id, id);
+    return { id };
   });
 }
