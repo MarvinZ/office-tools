@@ -37,6 +37,20 @@ export const tenants = pgTable("tenants", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Company look ("Identidad visual", NOURA Dec 2026): one row per tenant, edited
+// by Barbers admins. Applied to the app header/tabs and printed documents.
+// No row = the app's neutral look. Changes are audited (old → new), which is
+// the version history.
+export const tenantBranding = pgTable("tenant_branding", {
+  tenantId: text("tenant_id").primaryKey().references(() => tenants.id),
+  displayName: text("display_name"), // shown instead of the org name
+  logoUrl: text("logo_url"), // Vercel Blob, public
+  primaryColor: text("primary_color"), // #RRGGBB
+  secondaryColor: text("secondary_color"), // #RRGGBB
+  updatedBy: text("updated_by"),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // ── Tools ─────────────────────────────────────────────────────────────────────
 
 export const tools = pgTable("tools", {

@@ -18,6 +18,7 @@ import {
   HandCoins,
   Calculator,
   SlidersHorizontal,
+  Palette,
   History,
   FileUp,
   ShoppingBag,
@@ -101,6 +102,7 @@ const NAV: NavEntry[] = [
       { href: "/barbers/agenda/settings", labelKey: "tabAgendaSettings", icon: CalendarCog },
       { href: "/barbers/payment-methods", labelKey: "tabPaymentMethods", icon: CreditCard },
       { href: "/barbers/settings", labelKey: "tabSettings", icon: SlidersHorizontal },
+      { href: "/barbers/branding", labelKey: "tabBranding", icon: Palette },
     ],
   },
   { href: "/barbers/history", labelKey: "tabHistory", icon: History },
@@ -164,7 +166,7 @@ export default function BarbersShell({ children, visible }: { children: React.Re
   const tabCls = (active: boolean) =>
     `flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-3 text-sm font-medium transition-colors ${
       active
-        ? "border-black text-black dark:border-white dark:text-white"
+        ? "brand-active border-black text-black dark:border-white dark:text-white"
         : "border-transparent text-zinc-500 hover:text-black dark:text-zinc-400 dark:hover:text-white"
     }`;
 

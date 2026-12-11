@@ -28,6 +28,7 @@ export type BarberAuditAction =
   | "barber.paymentDetails"
   | "barber.rate"
   | "settings.updated"
+  | "branding.updated"
   | "paymentMethod.updated"
   | "service.rate"
   | "fortnight.closed"

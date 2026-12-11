@@ -1641,7 +1641,11 @@
         "services": "Services",
         "notes": "Notes",
         "providesServices": "Provides services",
-        "photoUrl": "Photo"
+        "photoUrl": "Photo",
+        "displayName": "Trade name",
+        "logoUrl": "Logo",
+        "primaryColor": "Primary colour",
+        "secondaryColor": "Secondary colour"
       },
       "actions": {
         "activity": {
@@ -1747,6 +1751,9 @@
         "inventory": {
           "changed": "{kind}: {product}, {quantity} ({location})",
           "minStock": "Minimum stock changed to {minStock}"
+        },
+        "branding": {
+          "updated": "Company look changed"
         }
       },
       "importModes": {
@@ -2053,7 +2060,10 @@
       "noServicesAssigned": "This professional has no services assigned. An admin must assign them in Catalogs → Agenda settings.",
       "photoInvalid": "The photo must be PNG, JPG or WebP.",
       "photoTooLarge": "The photo is over 3 MB. Use a lighter one.",
-      "fileAlreadyImported": "This same file was already imported ({file}, {date}). To repeat it, revert that import first."
+      "fileAlreadyImported": "This same file was already imported ({file}, {date}). To repeat it, revert that import first.",
+      "invalidColor": "“{value}” isn't a valid colour. Use #RRGGBB, e.g. #7B8F84.",
+      "logoInvalid": "The logo must be PNG, JPG, WebP or SVG.",
+      "logoTooLarge": "The logo is over 2 MB. Use a lighter one."
     },
     "tabGroupProducts": "Products",
     "tabGroupReports": "Cash & reports",
@@ -2993,7 +3003,38 @@
       "back": "All guides",
       "contents": "In this guide",
       "next": "Next: {title}"
-    }
+    },
+    "branding": {
+      "title": "Company look",
+      "subtitle": "The company's name, logo and colours. Applied to the header, the tabs and printed receipts. Admins only.",
+      "displayName": "Trade name",
+      "displayNameHint": "Shown in the header and on receipts. Empty = the organization's name.",
+      "logo": "Logo",
+      "noLogo": "No logo",
+      "uploadLogo": "Upload logo",
+      "replaceLogo": "Replace logo",
+      "removeLogo": "Remove logo",
+      "logoHint": "PNG, JPG, WebP or SVG, up to 2 MB. Shown on light and dark backgrounds; never stretched.",
+      "primary": "Primary colour",
+      "primaryHint": "Top line, active tab and the preview's buttons.",
+      "secondary": "Secondary colour",
+      "secondaryHint": "Soft accents. Optional.",
+      "hexFormat": "Use the #RRGGBB format, e.g. #7B8F84.",
+      "save": "Save and apply",
+      "saved": "Saved. It now shows across the app.",
+      "useNoura": "Use NOURA colours",
+      "resetColors": "Back to the default colours",
+      "preview": "Preview",
+      "previewTab": "Agenda",
+      "previewTab2": "Sell",
+      "previewButton": "Charge",
+      "previewBadge": "Confirmed",
+      "contrastNote": "Text on the primary colour becomes {color} (contrast {ratio}:1), so it always reads.",
+      "black": "black",
+      "white": "white",
+      "scopeNote": "Every change is kept in History with the old and new value. Printed receipts use the current look."
+    },
+    "tabBranding": "Company look"
   },
   "webhooks": {
     "page": {

@@ -1641,7 +1641,11 @@
         "services": "Servicios",
         "notes": "Notas",
         "providesServices": "Presta servicios",
-        "photoUrl": "Foto"
+        "photoUrl": "Foto",
+        "displayName": "Nombre comercial",
+        "logoUrl": "Logo",
+        "primaryColor": "Color primario",
+        "secondaryColor": "Color secundario"
       },
       "actions": {
         "activity": {
@@ -1747,6 +1751,9 @@
         "inventory": {
           "changed": "{kind}: {product}, {quantity} ({location})",
           "minStock": "Mínimo de inventario cambiado a {minStock}"
+        },
+        "branding": {
+          "updated": "Identidad visual modificada"
         }
       },
       "importModes": {
@@ -2053,7 +2060,10 @@
       "noServicesAssigned": "Este profesional no tiene servicios asignados. Un administrador debe asignárselos en Catálogos → Configurar agenda.",
       "photoInvalid": "La foto debe ser PNG, JPG o WebP.",
       "photoTooLarge": "La foto pesa más de 3 MB. Use una más liviana.",
-      "fileAlreadyImported": "Este mismo archivo ya se importó ({file}, {date}). Si hay que repetirlo, primero revierta esa importación."
+      "fileAlreadyImported": "Este mismo archivo ya se importó ({file}, {date}). Si hay que repetirlo, primero revierta esa importación.",
+      "invalidColor": "«{value}» no es un color válido. Use el formato #RRGGBB, por ejemplo #7B8F84.",
+      "logoInvalid": "El logo debe ser PNG, JPG, WebP o SVG.",
+      "logoTooLarge": "El logo pesa más de 2 MB. Use uno más liviano."
     },
     "tabGroupProducts": "Productos",
     "tabGroupReports": "Caja y reportes",
@@ -2993,7 +3003,38 @@
       "back": "Todas las guías",
       "contents": "En esta guía",
       "next": "Siguiente: {title}"
-    }
+    },
+    "branding": {
+      "title": "Identidad visual",
+      "subtitle": "Nombre, logo y colores de la empresa. Se aplican al encabezado, a las pestañas y a los comprobantes impresos. Solo administradores.",
+      "displayName": "Nombre comercial",
+      "displayNameHint": "Se muestra en el encabezado y en los comprobantes. Vacío = el nombre de la organización.",
+      "logo": "Logo",
+      "noLogo": "Sin logo",
+      "uploadLogo": "Subir logo",
+      "replaceLogo": "Reemplazar logo",
+      "removeLogo": "Quitar logo",
+      "logoHint": "PNG, JPG, WebP o SVG, hasta 2 MB. Se ve sobre fondo claro y oscuro; nunca se deforma.",
+      "primary": "Color primario",
+      "primaryHint": "Línea superior, pestaña activa y botones de la vista previa.",
+      "secondary": "Color secundario",
+      "secondaryHint": "Acentos suaves. Opcional.",
+      "hexFormat": "Use el formato #RRGGBB, por ejemplo #7B8F84.",
+      "save": "Guardar y aplicar",
+      "saved": "Guardado. Ya se ve en toda la aplicación.",
+      "useNoura": "Usar colores NOURA",
+      "resetColors": "Volver a los colores predeterminados",
+      "preview": "Vista previa",
+      "previewTab": "Agenda",
+      "previewTab2": "Vender",
+      "previewButton": "Cobrar",
+      "previewBadge": "Confirmada",
+      "contrastNote": "Sobre el color primario el texto se pone en {color} (contraste {ratio}:1), para que siempre se lea.",
+      "black": "negro",
+      "white": "blanco",
+      "scopeNote": "Cada cambio queda en el Historial con el valor anterior y el nuevo. Los comprobantes impresos usan la identidad vigente."
+    },
+    "tabBranding": "Identidad visual"
   },
   "webhooks": {
     "page": {
