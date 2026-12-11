@@ -100,7 +100,7 @@ export async function logTicketAction(input: TicketInput) {
     revalidatePath("/barbers/product-closing");
     revalidatePath("/barbers/inventory");
     if (input.appointmentId) revalidatePath("/barbers/agenda");
-    return { activities, salesCount: sales.length };
+    return { activities, salesCount: sales.length, ticketId };
   });
 }
 

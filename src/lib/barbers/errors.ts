@@ -17,6 +17,8 @@ export type BarbersErrorCode =
   | "discountReasonRequired"
   | "discountOverLimit"
   | "discountLimitRange"
+  | "clientHasNoEmail"
+  | "emailFailed"
   | "photoInvalid"
   | "photoTooLarge"
   | "rateUnresolved"

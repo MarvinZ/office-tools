@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { Package, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { logTicketAction } from "../actions";
@@ -121,6 +122,7 @@ export default function ActivityEntryForm({
   const [discountReason, setDiscountReason] = useState("");
   const [tip, setTip] = useState("");
   const [cashReceived, setCashReceived] = useState("");
+  const [lastTicketId, setLastTicketId] = useState<string | null>(null);
   const [performedAt, setPerformedAt] = useState(nowLocalDatetime());
 
   const [lines, setLines] = useState<CartLine[]>(() =>
@@ -296,7 +298,7 @@ export default function ActivityEntryForm({
     startTransition(async () => {
       try {
         // One ticket: services and products are saved together or not at all.
-        const { activities: rows, salesCount } = await unwrap(logTicketAction({
+        const { activities: rows, salesCount, ticketId: savedTicketId } = await unwrap(logTicketAction({
           barberId,
           locationId,
           paymentMethodId,
@@ -341,6 +343,7 @@ export default function ActivityEntryForm({
             status: row.status,
             statusReason: row.statusReason,
             warrantyOfActivityId: row.warrantyOfActivityId,
+            ticketId: savedTicketId,
             createdBy: row.createdBy,
             createdAt: row.createdAt,
           })),
@@ -352,6 +355,7 @@ export default function ActivityEntryForm({
         setLines([]);
         setProductLines([]);
         setSavedNote(t("log.ticketSaved", { services: rows.length, products: salesCount }));
+        setLastTicketId(savedTicketId);
         setClient({ id: null, name: "" });
         setSplitRows(null);
         setCreditTo("");
@@ -720,7 +724,14 @@ export default function ActivityEntryForm({
 
         {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
         {savedNote && !error && lineCount === 0 && (
-          <p className="text-sm text-green-700 dark:text-green-400">{savedNote}</p>
+          <p className="text-sm text-green-700 dark:text-green-400">
+            {savedNote}
+            {lastTicketId && (
+              <Link href={`/barbers/tickets/${lastTicketId}`} className="ml-2 font-medium underline">
+                {t("log.viewReceipt")}
+              </Link>
+            )}
+          </p>
         )}
 
         <div className="flex justify-end">

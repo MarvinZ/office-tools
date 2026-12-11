@@ -1138,7 +1138,8 @@
       "change": "Vuelto {amount}",
       "notEnough": "No alcanza",
       "tip": "Propina",
-      "tipHint": "Para el profesional del tiquete; no se suma al cobro"
+      "tipHint": "Para el profesional del tiquete; no se suma al cobro",
+      "viewReceipt": "Ver comprobante"
     },
     "barbersPage": {
       "title": "Barberos",
@@ -1767,6 +1768,10 @@
         },
         "branding": {
           "updated": "Identidad visual modificada"
+        },
+        "ticketReceipt": {
+          "printed": "Comprobante de venta impreso",
+          "emailed": "Comprobante de venta enviado por correo"
         }
       },
       "importModes": {
@@ -2079,7 +2084,9 @@
       "logoTooLarge": "El logo pesa más de 2 MB. Use uno más liviano.",
       "discountReasonRequired": "Hay servicios por debajo del precio de lista: escriba el motivo del descuento.",
       "discountOverLimit": "El descuento supera el máximo permitido a cajeras ({max} %). Un administrador puede autorizarlo.",
-      "discountLimitRange": "El descuento máximo debe estar entre 0 % y 100 %."
+      "discountLimitRange": "El descuento máximo debe estar entre 0 % y 100 %.",
+      "clientHasNoEmail": "El cliente no tiene correo registrado.",
+      "emailFailed": "No se pudo enviar el correo. Intente de nuevo."
     },
     "tabGroupProducts": "Productos",
     "tabGroupReports": "Caja y reportes",
@@ -3050,7 +3057,26 @@
       "white": "blanco",
       "scopeNote": "Cada cambio queda en el Historial con el valor anterior y el nuevo. Los comprobantes impresos usan la identidad vigente."
     },
-    "tabBranding": "Identidad visual"
+    "tabBranding": "Identidad visual",
+    "ticketReceipt": {
+      "back": "Volver a Vender",
+      "print": "Imprimir / PDF",
+      "email": "Enviar por correo",
+      "whatsapp": "WhatsApp",
+      "emailed": "Enviado a {email}",
+      "copy": "Copia",
+      "client": "Cliente",
+      "attendedBy": "Atendió",
+      "discountLine": "Descuento {amount}",
+      "discountTotal": "Descuentos",
+      "ivaIncluded": "IVA incluido (productos)",
+      "total": "Total",
+      "tip": "Propina",
+      "thanks": "¡Gracias por su visita!",
+      "notInvoice": "Comprobante de venta. No sustituye la factura electrónica. Precios con IVA ({iva} %) incluido.",
+      "emailSubject": "{business} · comprobante {number}",
+      "emailThanks": "¡Gracias por su visita!"
+    }
   },
   "webhooks": {
     "page": {

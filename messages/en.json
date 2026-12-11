@@ -1138,7 +1138,8 @@
       "change": "Change {amount}",
       "notEnough": "Not enough",
       "tip": "Tip",
-      "tipHint": "For the ticket's professional; not added to the charge"
+      "tipHint": "For the ticket's professional; not added to the charge",
+      "viewReceipt": "View receipt"
     },
     "barbersPage": {
       "title": "Barbers",
@@ -1767,6 +1768,10 @@
         },
         "branding": {
           "updated": "Company look changed"
+        },
+        "ticketReceipt": {
+          "printed": "Sales receipt printed",
+          "emailed": "Sales receipt emailed"
         }
       },
       "importModes": {
@@ -2079,7 +2084,9 @@
       "logoTooLarge": "The logo is over 2 MB. Use a lighter one.",
       "discountReasonRequired": "Some services are below the list price: write the reason for the discount.",
       "discountOverLimit": "The discount is above the cashier limit ({max} %). An admin can authorize it.",
-      "discountLimitRange": "The maximum discount must be between 0 % and 100 %."
+      "discountLimitRange": "The maximum discount must be between 0 % and 100 %.",
+      "clientHasNoEmail": "The client has no email on file.",
+      "emailFailed": "The email couldn't be sent. Try again."
     },
     "tabGroupProducts": "Products",
     "tabGroupReports": "Cash & reports",
@@ -3050,7 +3057,26 @@
       "white": "white",
       "scopeNote": "Every change is kept in History with the old and new value. Printed receipts use the current look."
     },
-    "tabBranding": "Company look"
+    "tabBranding": "Company look",
+    "ticketReceipt": {
+      "back": "Back to Sell",
+      "print": "Print / PDF",
+      "email": "Send by email",
+      "whatsapp": "WhatsApp",
+      "emailed": "Sent to {email}",
+      "copy": "Copy",
+      "client": "Client",
+      "attendedBy": "Served by",
+      "discountLine": "Discount {amount}",
+      "discountTotal": "Discounts",
+      "ivaIncluded": "IVA included (products)",
+      "total": "Total",
+      "tip": "Tip",
+      "thanks": "Thank you for your visit!",
+      "notInvoice": "Sales receipt. Not a substitute for the electronic invoice. Prices include IVA ({iva} %).",
+      "emailSubject": "{business} · receipt {number}",
+      "emailThanks": "Thank you for your visit!"
+    }
   },
   "webhooks": {
     "page": {

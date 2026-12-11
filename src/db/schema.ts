@@ -1275,6 +1275,28 @@ export const barberTicketPayments = pgTable("barber_ticket_payments", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Customer receipt of a Vender ticket (master spec §11, Dec 2026): a
+// consecutive number per tenant, given the first time the receipt is opened,
+// and how many times it was printed (the first print is the original, later
+// ones are copies; every print/email is also in the audit log).
+export const barberTicketReceipts = pgTable(
+  "barber_ticket_receipts",
+  {
+    id: text("id").primaryKey(),
+    tenantId: text("tenant_id").notNull().references(() => tenants.id),
+    ticketId: text("ticket_id").notNull(),
+    number: integer("number").notNull(),
+    printCount: integer("print_count").notNull().default(0),
+    lastPrintedAt: timestamp("last_printed_at"),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("barber_ticket_receipts_ticket_uq").on(t.tenantId, t.ticketId),
+    uniqueIndex("barber_ticket_receipts_number_uq").on(t.tenantId, t.number),
+  ]
+);
+
 // A customer of the shop (NOURA Módulo 1 §10–11: client activity, birthdays,
 // ages). Picked or created at the front desk; services and product sales point
 // at it with client_id (customer_name keeps the name as written). Personal

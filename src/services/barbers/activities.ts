@@ -38,6 +38,7 @@ export type ActivityListItem = {
   status: BarberActivityStatus;
   statusReason: string | null;
   warrantyOfActivityId: string | null;
+  ticketId?: string | null; // Vender ticket (customer receipt at /barbers/tickets/[id])
   createdBy: string;
   createdAt: Date;
 };
@@ -417,6 +418,8 @@ export async function listActivities(
       status: barberActivities.status,
       statusReason: barberActivities.statusReason,
       warrantyOfActivityId: barberActivities.warrantyOfActivityId,
+      ticketId: barberActivities.ticketId,
+      closingFileId: barberActivities.closingFileId,
       createdBy: barberActivities.createdBy,
       createdAt: barberActivities.createdAt,
     })
@@ -448,6 +451,8 @@ export async function listActivities(
     status: r.status,
     statusReason: r.statusReason,
     warrantyOfActivityId: r.warrantyOfActivityId,
+    // Imported lines carry the closing file's ticket number, not a Vender ticket.
+    ticketId: r.closingFileId ? null : r.ticketId,
     createdBy: r.createdBy,
     createdAt: r.createdAt,
   }));

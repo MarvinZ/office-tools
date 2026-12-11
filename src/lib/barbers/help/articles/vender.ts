@@ -44,6 +44,16 @@ Si la administración le limitó a ciertas sucursales, solo podrá vender en esa
 - **Propina:** escriba el monto en **Propina**. Queda a nombre del profesional del tiquete (se ve en Propinas y se suma a su transferencia); no se suma al total a cobrar.
 - **Vuelto:** cuando se paga en efectivo, escriba lo que entregó el cliente en **Efectivo recibido** y el sistema muestra el **Vuelto**. Es solo una ayuda; no se guarda.
 
+### Comprobante para el cliente
+
+Después de guardar, junto al mensaje verde aparece **Ver comprobante**. También puede abrirlo luego con el ícono de recibo en la lista de servicios del día.
+
+- **Imprimir / PDF:** abre el diálogo de impresión; para PDF elija **Guardar como PDF**. La primera impresión es el original; las siguientes salen marcadas **Copia** y quedan en el Historial.
+- **Enviar por correo:** aparece si el cliente tiene correo registrado.
+- **WhatsApp:** abre un mensaje listo con el detalle, para revisarlo y enviarlo usted.
+
+Cada comprobante tiene un número consecutivo (T-000001, T-000002…). No sustituye la factura electrónica.
+
 ### Dividir el pago
 
 Si el cliente paga con dos métodos (por ejemplo, parte en efectivo y parte con tarjeta):
