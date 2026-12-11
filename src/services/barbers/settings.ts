@@ -8,6 +8,7 @@ export type BarberSettings = {
   maintenanceDailyFee: number; // ₡ per day worked
   cardFeeOnGross: boolean; // card fee on the IVA-included price (see schema)
   invoiceEmail: string | null; // "send your electronic invoice to", on settlements
+  maxCashierDiscountRate: number; // largest discount a cashier may give on a service line (0.10)
 };
 
 /**
@@ -26,6 +27,7 @@ export async function getBarberSettings(tenantId: string): Promise<BarberSetting
     maintenanceDailyFee: parseFloat(row.maintenanceDailyFee),
     cardFeeOnGross: row.cardFeeOnGross,
     invoiceEmail: row.invoiceEmail,
+    maxCashierDiscountRate: parseFloat(row.maxCashierDiscountRate),
   };
 }
 
@@ -41,6 +43,9 @@ export async function updateBarberSettings(
     throw new BarbersError("maintenanceFeeNegative");
   }
 
+  if (!Number.isFinite(data.maxCashierDiscountRate) || data.maxCashierDiscountRate < 0 || data.maxCashierDiscountRate > 1) {
+    throw new BarbersError("discountLimitRange");
+  }
   const invoiceEmail = data.invoiceEmail?.trim() || null;
   if (invoiceEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invoiceEmail)) {
     throw new BarbersError("invalidEmail");
@@ -51,6 +56,7 @@ export async function updateBarberSettings(
     maintenanceDailyFee: String(data.maintenanceDailyFee),
     cardFeeOnGross: data.cardFeeOnGross,
     invoiceEmail,
+    maxCashierDiscountRate: String(data.maxCashierDiscountRate),
     updatedBy,
     updatedAt: new Date(),
   };

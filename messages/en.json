@@ -1128,7 +1128,18 @@
       "appointmentNotChargeable": "That appointment can't be charged here (another location, already charged, or the client hasn't arrived).",
       "chargingAppointment": "Charging {name}'s appointment ({time}). Saving marks the appointment as charged.",
       "chargingAppointmentClear": "Not for the appointment",
-      "noServicesAssigned": "This professional has no services assigned. An admin must assign them in Catalogs → Agenda settings."
+      "noServicesAssigned": "This professional has no services assigned. An admin must assign them in Catalogs → Agenda settings.",
+      "lineDiscount": "Discount {amount} ({pct} %) · list price {list}",
+      "discountTotal": "Total discount",
+      "discountReason": "Discount reason",
+      "discountReasonPlaceholder": "Reason for the discount (required)",
+      "discountHint": "The professional's commission is on what's charged. The reason is kept in History.",
+      "cashReceived": "Cash received",
+      "change": "Change {amount}",
+      "notEnough": "Not enough",
+      "tip": "Tip",
+      "tipHint": "For the ticket's professional; not added to the charge",
+      "viewReceipt": "View receipt"
     },
     "barbersPage": {
       "title": "Barbers",
@@ -1517,7 +1528,9 @@
       "cardFeeOnBase": "The price without IVA",
       "cardFeeOnBaseHint": "As the specification describes it (₡11,300 by card → ₡650).",
       "fieldInvoiceEmail": "Email for electronic invoices",
-      "fieldInvoiceEmailHint": "Printed on each settlement as where to send the electronic invoice."
+      "fieldInvoiceEmailHint": "Printed on each settlement as where to send the electronic invoice.",
+      "fieldMaxDiscount": "Cashier maximum discount (%)",
+      "fieldMaxDiscountHint": "Per service line, against the list price. Admins have no limit. Every discount asks for a reason."
     },
     "tips": {
       "title": "Tips",
@@ -1641,7 +1654,12 @@
         "services": "Services",
         "notes": "Notes",
         "providesServices": "Provides services",
-        "photoUrl": "Photo"
+        "photoUrl": "Photo",
+        "displayName": "Trade name",
+        "logoUrl": "Logo",
+        "primaryColor": "Primary colour",
+        "secondaryColor": "Secondary colour",
+        "maxCashierDiscountRate": "Cashier maximum discount"
       },
       "actions": {
         "activity": {
@@ -1746,7 +1764,15 @@
         },
         "inventory": {
           "changed": "{kind}: {product}, {quantity} ({location})",
-          "minStock": "Minimum stock changed to {minStock}"
+          "minStock": "Minimum stock changed to {minStock}",
+          "counted": "Physical count: {adjusted} of {products} products adjusted ({units} units)"
+        },
+        "branding": {
+          "updated": "Company look changed"
+        },
+        "ticketReceipt": {
+          "printed": "Sales receipt printed",
+          "emailed": "Sales receipt emailed"
         }
       },
       "importModes": {
@@ -2053,7 +2079,15 @@
       "noServicesAssigned": "This professional has no services assigned. An admin must assign them in Catalogs → Agenda settings.",
       "photoInvalid": "The photo must be PNG, JPG or WebP.",
       "photoTooLarge": "The photo is over 3 MB. Use a lighter one.",
-      "fileAlreadyImported": "This same file was already imported ({file}, {date}). To repeat it, revert that import first."
+      "fileAlreadyImported": "This same file was already imported ({file}, {date}). To repeat it, revert that import first.",
+      "invalidColor": "“{value}” isn't a valid colour. Use #RRGGBB, e.g. #7B8F84.",
+      "logoInvalid": "The logo must be PNG, JPG, WebP or SVG.",
+      "logoTooLarge": "The logo is over 2 MB. Use a lighter one.",
+      "discountReasonRequired": "Some services are below the list price: write the reason for the discount.",
+      "discountOverLimit": "The discount is above the cashier limit ({max} %). An admin can authorize it.",
+      "discountLimitRange": "The maximum discount must be between 0 % and 100 %.",
+      "clientHasNoEmail": "The client has no email on file.",
+      "emailFailed": "The email couldn't be sent. Try again."
     },
     "tabGroupProducts": "Products",
     "tabGroupReports": "Cash & reports",
@@ -2791,7 +2825,8 @@
         "lost": "Lost or missing",
         "countCorrection": "Count correction",
         "expired": "Expired",
-        "other": "Other"
+        "other": "Other",
+        "physicalCount": "Physical count"
       },
       "direction": "Direction",
       "directionOut": "Out (subtract)",
@@ -2802,7 +2837,41 @@
       "saveChange": "Save change",
       "changeSaved": "Change saved.",
       "formIncomplete": "Choose a product, a location and a quantity above zero.",
-      "errorGeneric": "Couldn't save."
+      "errorGeneric": "Couldn't save.",
+      "count": {
+        "link": "Physical count",
+        "title": "Physical count",
+        "subtitle": "Type what's on the shelf; leave blank what you didn't count. Review the differences and confirm: they're recorded as \"Count correction\".",
+        "system": "System",
+        "counted": "Counted",
+        "difference": "Difference",
+        "progress": "{typed} of {total} counted",
+        "review": "Review differences",
+        "reviewTitle": "{count, plural, =0 {No differences} one {# difference} other {# differences}}",
+        "noDifferences": "What you counted matches the system. Nothing to adjust.",
+        "confirmHint": "On confirm, each difference is adjusted against the stock at that moment (sales made while counting aren't lost). Kept in History.",
+        "confirm": "Confirm adjustments",
+        "back": "Back to the count",
+        "invalid": "Some quantities aren't valid (0 or more).",
+        "applied": "{count, plural, one {# product adjusted} other {# products adjusted}}."
+      },
+      "kardex": {
+        "subtitle": "The product's history with the balance after each movement",
+        "open": "View history (kardex)",
+        "export": "Export to Excel",
+        "from": "From",
+        "to": "To",
+        "apply": "Apply",
+        "in": "In",
+        "out": "Out",
+        "balance": "Balance",
+        "opening": "Opening balance"
+      },
+      "export": {
+        "link": "Export to Excel",
+        "cost": "Unit cost",
+        "value": "Value (cost × quantity)"
+      }
     },
     "agenda": {
       "title": "Agenda",
@@ -2993,6 +3062,56 @@
       "back": "All guides",
       "contents": "In this guide",
       "next": "Next: {title}"
+    },
+    "branding": {
+      "title": "Company look",
+      "subtitle": "The company's name, logo and colours. Applied to the header, the tabs and printed receipts. Admins only.",
+      "displayName": "Trade name",
+      "displayNameHint": "Shown in the header and on receipts. Empty = the organization's name.",
+      "logo": "Logo",
+      "noLogo": "No logo",
+      "uploadLogo": "Upload logo",
+      "replaceLogo": "Replace logo",
+      "removeLogo": "Remove logo",
+      "logoHint": "PNG, JPG, WebP or SVG, up to 2 MB. Shown on light and dark backgrounds; never stretched.",
+      "primary": "Primary colour",
+      "primaryHint": "Top line, active tab and the preview's buttons.",
+      "secondary": "Secondary colour",
+      "secondaryHint": "Soft accents. Optional.",
+      "hexFormat": "Use the #RRGGBB format, e.g. #7B8F84.",
+      "save": "Save and apply",
+      "saved": "Saved. It now shows across the app.",
+      "useNoura": "Use NOURA colours",
+      "resetColors": "Back to the default colours",
+      "preview": "Preview",
+      "previewTab": "Agenda",
+      "previewTab2": "Sell",
+      "previewButton": "Charge",
+      "previewBadge": "Confirmed",
+      "contrastNote": "Text on the primary colour becomes {color} (contrast {ratio}:1), so it always reads.",
+      "black": "black",
+      "white": "white",
+      "scopeNote": "Every change is kept in History with the old and new value. Printed receipts use the current look."
+    },
+    "tabBranding": "Company look",
+    "ticketReceipt": {
+      "back": "Back to Sell",
+      "print": "Print / PDF",
+      "email": "Send by email",
+      "whatsapp": "WhatsApp",
+      "emailed": "Sent to {email}",
+      "copy": "Copy",
+      "client": "Client",
+      "attendedBy": "Served by",
+      "discountLine": "Discount {amount}",
+      "discountTotal": "Discounts",
+      "ivaIncluded": "IVA included (products)",
+      "total": "Total",
+      "tip": "Tip",
+      "thanks": "Thank you for your visit!",
+      "notInvoice": "Sales receipt. Not a substitute for the electronic invoice. Prices include IVA ({iva} %).",
+      "emailSubject": "{business} · receipt {number}",
+      "emailThanks": "Thank you for your visit!"
     }
   },
   "webhooks": {

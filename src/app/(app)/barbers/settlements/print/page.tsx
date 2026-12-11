@@ -9,6 +9,7 @@ import { fmtDay, todayBusinessDate } from "@/lib/barbers/dates";
 import { parseVersion } from "../_lib/closing-status";
 import { fmtColones } from "@/lib/barbers/currency";
 import PrintButton from "../_components/print-button";
+import { getBranding } from "@/services/branding";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,10 @@ export default async function SettlementPrintPage({
   const { period, barber, version } = await searchParams;
   const [tenant, t] = await Promise.all([requireTenant(), getTranslations("barbers")]);
   const fortnight = parseFortnightKey(period) ?? fortnightOf(todayBusinessDate());
-  const { effective, closing, receipts, status } = await getReceipts(tenant.id, fortnight, parseVersion(version));
+  const [{ effective, closing, receipts, status }, brand] = await Promise.all([
+    getReceipts(tenant.id, fortnight, parseVersion(version)),
+    getBranding(tenant.id),
+  ]);
 
   const selected = barber ? receipts.filter((d) => d.barberId === barber) : receipts;
   if (barber && selected.length === 0) notFound();
@@ -76,7 +80,11 @@ export default async function SettlementPrintPage({
         >
           <header className="flex items-start justify-between gap-4 border-b border-zinc-200 pb-4 dark:border-zinc-800 print:border-zinc-300">
             <div>
-              <p className="text-xs uppercase tracking-wide text-zinc-500">{tenant.name}</p>
+              {brand.logoUrl && (
+                // eslint-disable-next-line @next/next/no-img-element -- tenant logo from Blob
+                <img src={brand.logoUrl} alt={brand.displayName ?? tenant.name} className="mb-2 h-10 max-w-40 object-contain" />
+              )}
+              <p className="text-xs uppercase tracking-wide text-zinc-500">{brand.displayName ?? tenant.name}</p>
               <h1 className="mt-1 text-xl font-semibold">{t("receipt.heading")}</h1>
               <p className="text-sm text-zinc-500">{periodLabel}</p>
             </div>

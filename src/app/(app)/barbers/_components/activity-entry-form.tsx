@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { Package, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { logTicketAction } from "../actions";
@@ -19,6 +20,8 @@ import { unwrap } from "@/lib/barbers/errors";
 import ClientPicker, { type PickedClient } from "./client-picker";
 import { fmtMinute } from "@/lib/barbers/agenda";
 import SplitPayment, { remainingOf, type PaymentRow } from "./split-payment";
+import { changeDue, lineDiscount } from "@/lib/barbers/discounts";
+import { methodKind } from "@/lib/barbers/cash-register";
 
 type PriceEntry = { serviceId: string; price: number };
 /**
@@ -115,6 +118,11 @@ export default function ActivityEntryForm({
   const [splitRows, setSplitRows] = useState<PaymentRow[] | null>(null);
   // Service on credit to a colleague: who received it ("" = a normal sale).
   const [creditTo, setCreditTo] = useState("");
+  // Master spec §11: why the price was lowered, a tip on the ticket, and cash received → change.
+  const [discountReason, setDiscountReason] = useState("");
+  const [tip, setTip] = useState("");
+  const [cashReceived, setCashReceived] = useState("");
+  const [lastTicketId, setLastTicketId] = useState<string | null>(null);
   const [performedAt, setPerformedAt] = useState(nowLocalDatetime());
 
   const [lines, setLines] = useState<CartLine[]>(() =>
@@ -190,6 +198,20 @@ export default function ActivityEntryForm({
   );
   // What the customer pays for the whole ticket (exact, for split payments).
   const ticketTotal = new Decimal(cartTotal).plus(productsTotal).toDecimalPlaces(2).toNumber();
+  // Lines below this location's list price (discounts need a reason; the server enforces the cashier limit).
+  const discountOf = (l: { serviceId: string; priceCharged: string }) =>
+    lineDiscount({ listPrice: priceLookup.get(l.serviceId) ?? null, priceCharged: parseFloat(l.priceCharged) || 0 });
+  const discountTotal = lines.reduce((n, l) => n + (discountOf(l)?.amount ?? 0), 0);
+  // The cash part of the payment, for "cash received → change".
+  const methodName = (id: string) => paymentMethods.find((m) => m.id === id)?.name ?? null;
+  const cashPart = creditTo
+    ? 0
+    : splitRows
+      ? splitRows.filter((r) => methodKind(methodName(r.paymentMethodId)) === "cash").reduce((n, r) => n + (Number(r.amount) || 0), 0)
+      : methodKind(methodName(paymentMethodId)) === "cash"
+        ? ticketTotal
+        : 0;
+  const change = cashReceived.trim() ? changeDue(Number(cashReceived), cashPart) : null;
 
   /**
    * Display-only preview of the commission the server will store: commission on
@@ -263,11 +285,20 @@ export default function ActivityEntryForm({
       setError(t("splitPayment.mustAddUp"));
       return;
     }
+    if (discountTotal > 0 && !discountReason.trim()) {
+      setError(t("errors.discountReasonRequired"));
+      return;
+    }
+    const tipAmount = tip.trim() ? Number(tip) : 0;
+    if (!Number.isFinite(tipAmount) || tipAmount < 0) {
+      setError(t("log.errorInvalidNumbers"));
+      return;
+    }
 
     startTransition(async () => {
       try {
         // One ticket: services and products are saved together or not at all.
-        const { activities: rows, salesCount } = await unwrap(logTicketAction({
+        const { activities: rows, salesCount, ticketId: savedTicketId } = await unwrap(logTicketAction({
           barberId,
           locationId,
           paymentMethodId,
@@ -279,6 +310,8 @@ export default function ActivityEntryForm({
           // No commissionRate / feeRate / prices of products: the server resolves them.
           performedAt: performedAt ? new Date(performedAt).toISOString() : undefined,
           services: parsed,
+          discountReason: discountTotal > 0 ? discountReason.trim() : null,
+          tip: creditTo ? null : tipAmount || null,
           products: productLines.map((l) => ({
             productId: l.productId,
             quantity: Math.floor(Number(l.quantity)),
@@ -310,6 +343,7 @@ export default function ActivityEntryForm({
             status: row.status,
             statusReason: row.statusReason,
             warrantyOfActivityId: row.warrantyOfActivityId,
+            ticketId: savedTicketId,
             createdBy: row.createdBy,
             createdAt: row.createdAt,
           })),
@@ -321,9 +355,13 @@ export default function ActivityEntryForm({
         setLines([]);
         setProductLines([]);
         setSavedNote(t("log.ticketSaved", { services: rows.length, products: salesCount }));
+        setLastTicketId(savedTicketId);
         setClient({ id: null, name: "" });
         setSplitRows(null);
         setCreditTo("");
+        setDiscountReason("");
+        setTip("");
+        setCashReceived("");
         setPerformedAt(nowLocalDatetime());
         if (appointmentId && !creditTo) {
           setAppointmentId(null);
@@ -452,7 +490,17 @@ export default function ActivityEntryForm({
                   key={line.clientId}
                   className="flex flex-wrap items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2.5 dark:border-zinc-800"
                 >
-                  <span className="min-w-0 flex-1 truncate text-sm text-black dark:text-white">{line.serviceName}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm text-black dark:text-white">
+                    {line.serviceName}
+                    {(() => {
+                      const d = discountOf(line);
+                      return d ? (
+                        <span className="block text-xs text-amber-700 dark:text-amber-400">
+                          {t("log.lineDiscount", { amount: fmtColones(d.amount), pct: Math.round(d.rate * 1000) / 10, list: fmtColones(priceLookup.get(line.serviceId) ?? 0) })}
+                        </span>
+                      ) : null;
+                    })()}
+                  </span>
                   <input
                     type="number"
                     min="0"
@@ -569,6 +617,22 @@ export default function ActivityEntryForm({
                 <span className="tabular-nums text-zinc-700 dark:text-zinc-300">{fmtColones(productsIva)}</span>
               </div>
             )}
+            {discountTotal > 0 && (
+              <div className="flex flex-col gap-1 rounded-lg bg-amber-50 p-2 dark:bg-amber-950/30">
+                <div className="flex items-center justify-between">
+                  <span className="text-amber-800 dark:text-amber-300">{t("log.discountTotal")}</span>
+                  <span className="tabular-nums text-amber-800 dark:text-amber-300">−{fmtColones(discountTotal)}</span>
+                </div>
+                <input
+                  value={discountReason}
+                  onChange={(e) => setDiscountReason(e.target.value)}
+                  placeholder={t("log.discountReasonPlaceholder")}
+                  aria-label={t("log.discountReason")}
+                  className="w-full rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-black dark:border-zinc-700 dark:bg-zinc-900 dark:text-white dark:focus:ring-white"
+                />
+                <span className="text-xs text-amber-700 dark:text-amber-400">{t("log.discountHint")}</span>
+              </div>
+            )}
             <div className="flex items-center justify-between">
               <span className="text-zinc-500">{t("log.totalToCharge")}</span>
               <span className="text-base font-semibold tabular-nums text-black dark:text-white">{fmtColones(ticketTotal)}</span>
@@ -601,6 +665,46 @@ export default function ActivityEntryForm({
                 methods={paymentMethods.map((m) => ({ id: m.id, name: m.name }))}
               />
             )}
+            {cashPart > 0 && (
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="cashReceived" className="text-zinc-500">{t("log.cashReceived")}</label>
+                <div className="flex items-center gap-3">
+                  <input
+                    id="cashReceived"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    inputMode="decimal"
+                    value={cashReceived}
+                    onChange={(e) => setCashReceived(e.target.value)}
+                    placeholder={String(cashPart)}
+                    className="w-28 rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-black dark:border-zinc-700 dark:bg-zinc-900 dark:text-white dark:focus:ring-white"
+                  />
+                  <span className="w-28 text-right tabular-nums text-black dark:text-white">
+                    {cashReceived.trim() ? (change != null ? t("log.change", { amount: fmtColones(change) }) : t("log.notEnough")) : ""}
+                  </span>
+                </div>
+              </div>
+            )}
+            {!creditTo && lines.length > 0 && (
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="ticketTip" className="text-zinc-500">
+                  {t("log.tip")}
+                  <span className="block text-xs text-zinc-400">{t("log.tipHint")}</span>
+                </label>
+                <input
+                  id="ticketTip"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  inputMode="decimal"
+                  value={tip}
+                  onChange={(e) => setTip(e.target.value)}
+                  placeholder="0"
+                  className="w-28 rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-black dark:border-zinc-700 dark:bg-zinc-900 dark:text-white dark:focus:ring-white"
+                />
+              </div>
+            )}
             {lines.length > 0 && (
               <div className="flex items-center justify-between">
                 <span className="text-zinc-500">{t("log.cartEstimatedCommission")}</span>
@@ -620,7 +724,14 @@ export default function ActivityEntryForm({
 
         {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
         {savedNote && !error && lineCount === 0 && (
-          <p className="text-sm text-green-700 dark:text-green-400">{savedNote}</p>
+          <p className="text-sm text-green-700 dark:text-green-400">
+            {savedNote}
+            {lastTicketId && (
+              <Link href={`/barbers/tickets/${lastTicketId}`} className="ml-2 font-medium underline">
+                {t("log.viewReceipt")}
+              </Link>
+            )}
+          </p>
         )}
 
         <div className="flex justify-end">

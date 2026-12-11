@@ -128,3 +128,8 @@
     @apply font-sans;
   }
 }
+
+/* Company look: the active tab's underline takes the tenant's brand colour when it has one. */
+.brand-active {
+  border-color: var(--brand, currentColor);
+}

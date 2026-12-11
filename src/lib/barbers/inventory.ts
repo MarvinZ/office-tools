@@ -27,3 +27,45 @@ export function stockChangeProblem(c: StockChange, onHand: number): { code: "qua
   if (out < 0 && Math.round(onHand * 1000) + Math.round(out * 1000) < 0) return { code: "notEnoughStock", values: { available: onHand } };
   return null;
 }
+
+// ── Per-product history ("kardex") and physical counts (master spec §10, Dec 2026) ──
+
+export type KardexMovement = { id: string; createdAt: Date; kind: string; quantity: number; note: string | null; createdBy: string };
+export type KardexRow = KardexMovement & { balance: number };
+
+/**
+ * Movements of one product at one location, oldest first, with the running
+ * balance after each. Stock only changes through movements, so the balance
+ * starts at 0. `from`/`to` (business dates, inclusive) only filter what's
+ * shown: `opening` is the balance before the first shown row.
+ */
+export function kardex(
+  movements: KardexMovement[],
+  range: { from?: string | null; to?: string | null; dateOf: (d: Date) => string } = { dateOf: (d) => d.toISOString().slice(0, 10) }
+): { opening: number; rows: KardexRow[]; closing: number } {
+  const sorted = [...movements].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+  let milli = 0; // integer thousandths: quantities have 3 decimals
+  let opening = 0;
+  const rows: KardexRow[] = [];
+  for (const m of sorted) {
+    const day = range.dateOf(m.createdAt);
+    milli += Math.round(m.quantity * 1000);
+    if (range.from && day < range.from) {
+      opening = milli / 1000;
+      continue;
+    }
+    if (range.to && day > range.to) break;
+    rows.push({ ...m, balance: milli / 1000 });
+  }
+  return { opening, rows, closing: rows.length ? rows[rows.length - 1].balance : opening };
+}
+
+export type CountLine = { productId: string; system: number; counted: number | null };
+
+/** Lines of a physical count that differ from the system (counted − system, in thousandths). */
+export function countDifferences(lines: CountLine[]): { productId: string; system: number; counted: number; difference: number }[] {
+  return lines
+    .filter((l): l is CountLine & { counted: number } => l.counted != null && Number.isFinite(l.counted))
+    .map((l) => ({ productId: l.productId, system: l.system, counted: l.counted, difference: (Math.round(l.counted * 1000) - Math.round(l.system * 1000)) / 1000 }))
+    .filter((d) => d.difference !== 0);
+}

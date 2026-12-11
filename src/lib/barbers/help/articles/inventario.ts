@@ -56,6 +56,23 @@ El recuadro **Movimiento manual** tiene tres opciones:
 
 Abajo, **Últimos movimientos** muestra la fecha, el producto, la sucursal, el tipo de movimiento, la cantidad (en verde lo que entra, en rojo lo que sale), la nota y el usuario que lo hizo. Ahí aparecen también las ventas, las ventas eliminadas, las importaciones y los traslados.
 
+### Hacer un conteo físico
+
+1. En Inventario haga clic en **Conteo físico** (solo administradores) y elija la sucursal.
+2. Escriba en **Contado** lo que hay en el estante. Lo que no cuente, déjelo vacío: no se toca. Puede buscar por nombre o SKU.
+3. Haga clic en **Revisar diferencias**: verá sistema, contado y diferencia de cada producto que no coincide.
+4. Si está bien, haga clic en **Confirmar ajustes**. Cada diferencia queda como un ajuste **Corrección de conteo · Conteo físico** y en el Historial.
+
+> Si se vendió algo mientras contaba, no se pierde: el ajuste se calcula contra la existencia del momento en que confirma.
+
+### Ver el historial de un producto (kardex)
+
+Haga clic en el nombre de un producto en la tabla. Verá cada movimiento de esa sucursal con lo que entró, lo que salió y el **Saldo** después de cada uno. Puede filtrar por fechas (**Desde** / **Hasta**) y **Exportar a Excel**.
+
+### Exportar el inventario
+
+**Exportar a Excel** (arriba en Inventario) descarga las existencias por producto y sucursal, con el costo unitario y el valor (costo × cantidad). Si eligió una sucursal, solo esa.
+
 ## Lo que pasa solo
 
 - Cuando se vende un producto a un cliente (en Vender o en Venta de productos), la cantidad se descuenta sola de la sucursal de la venta.

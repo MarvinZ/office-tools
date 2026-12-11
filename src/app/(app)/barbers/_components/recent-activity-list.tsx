@@ -1,6 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { ReceiptText } from "lucide-react";
 import ActivityRowActions, { ActivityStatusBadge } from "./activity-row-actions";
 import { fmtColones } from "@/lib/barbers/currency";
 import type { ActivityListItem } from "@/services/barbers/activities";
@@ -51,6 +53,11 @@ export default function RecentActivityList({
               <td className="px-4 py-3 text-zinc-700 dark:text-zinc-300">{fmtColones(a.priceCharged)}</td>
               <td className="px-4 py-3 text-zinc-700 dark:text-zinc-300">{fmtColones(a.commissionAmount)}</td>
               <td className="px-4 py-3 text-right">
+                {a.ticketId && (
+                  <Link href={`/barbers/tickets/${a.ticketId}`} title={t("log.viewReceipt")} aria-label={t("log.viewReceipt")} className="mr-2 inline-flex align-middle text-zinc-400 hover:text-black dark:hover:text-white">
+                    <ReceiptText size={14} />
+                  </Link>
+                )}
                 <ActivityRowActions activity={a} barbers={barbers} />
               </td>
             </tr>

@@ -37,6 +37,23 @@ Si la administración le limitó a ciertas sucursales, solo podrá vender en esa
 6. Si se vendieron productos, elíjalos en **Agregar un producto…**, indique la cantidad y en **Comisión para** quién gana la comisión (por defecto, **El barbero de la factura**, o **Sin comisión**).
 7. Revise el **Total a cobrar** y toque **Registrar**. Verá un mensaje verde con lo que se guardó y la factura aparece en **Actividad de hoy**.
 
+### Descuentos, propina y vuelto
+
+- **Descuento:** si baja el precio de un servicio por debajo del precio de lista del local, debajo del nombre aparece **Descuento ₡… (…%)** y se pide el **Motivo del descuento**. Sin motivo no se guarda. La comisión del profesional se calcula sobre lo cobrado.
+- Las cajeras pueden dar como máximo el porcentaje que el administrador definió en **Configuración → Descuento máximo de cajeras** (10 % al inicio). Más que eso, lo cobra un administrador.
+- **Propina:** escriba el monto en **Propina**. Queda a nombre del profesional del tiquete (se ve en Propinas y se suma a su transferencia); no se suma al total a cobrar.
+- **Vuelto:** cuando se paga en efectivo, escriba lo que entregó el cliente en **Efectivo recibido** y el sistema muestra el **Vuelto**. Es solo una ayuda; no se guarda.
+
+### Comprobante para el cliente
+
+Después de guardar, junto al mensaje verde aparece **Ver comprobante**. También puede abrirlo luego con el ícono de recibo en la lista de servicios del día.
+
+- **Imprimir / PDF:** abre el diálogo de impresión; para PDF elija **Guardar como PDF**. La primera impresión es el original; las siguientes salen marcadas **Copia** y quedan en el Historial.
+- **Enviar por correo:** aparece si el cliente tiene correo registrado.
+- **WhatsApp:** abre un mensaje listo con el detalle, para revisarlo y enviarlo usted.
+
+Cada comprobante tiene un número consecutivo (T-000001, T-000002…). No sustituye la factura electrónica.
+
 ### Dividir el pago
 
 Si el cliente paga con dos métodos (por ejemplo, parte en efectivo y parte con tarjeta):
@@ -71,6 +88,9 @@ En la Agenda, cuando el cliente ya llegó, toque **Cobrar en Vender**. La factur
 - **Esa cita ya no se puede cobrar**: la cita ya se cobró, se canceló o todavía no está marcada como que el cliente llegó.
 
 Si se equivocó en una factura ya registrada, no se borra: use el menú de la fila en **Actividad de hoy** (vea el artículo sobre anular un servicio).
+
+- **"Hay servicios por debajo del precio de lista: escriba el motivo del descuento."**: escriba el motivo o vuelva al precio de lista.
+- **"El descuento supera el máximo permitido a cajeras (…%)."**: pida a un administrador que lo cobre, o ajuste el precio.
 
 ## Relacionado
 

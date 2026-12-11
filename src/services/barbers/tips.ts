@@ -48,6 +48,7 @@ export async function listTips(
       amount: barberTips.amount,
       tipDate: barberTips.tipDate,
       note: barberTips.note,
+      ticketId: barberTips.ticketId,
       createdBy: barberTips.createdBy,
       createdAt: barberTips.createdAt,
       firstName: barbers.firstName,

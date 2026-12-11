@@ -81,6 +81,17 @@ En la misma página de Configuración, la sección **Personas y roles** lista a 
 
 > El rol que se asigna aquí es el que manda dentro de Barbers, sin importar el rol que la persona tenga en la organización.
 
+### Identidad visual (logo y colores)
+
+En **Catálogos → [Identidad visual](/barbers/branding)** (solo administradores):
+
+1. Escriba el **Nombre comercial** (el que se ve arriba y en los comprobantes).
+2. Haga clic en **Subir logo** y elija el archivo (PNG, JPG, WebP o SVG, hasta 2 MB). Se muestra cómo se ve sobre fondo claro y oscuro.
+3. Elija el **Color primario** y el **Color secundario** con el selector o escribiendo el código (por ejemplo #7B8F84). **Usar colores NOURA** pone los de la marca.
+4. Revise la **Vista previa** y haga clic en **Guardar y aplicar**.
+
+> El sistema elige solo si el texto sobre el color va en negro o blanco, para que siempre se lea. Cada cambio queda en el Historial con el valor anterior; para volver atrás, ponga de nuevo el valor anterior o use **Volver a los colores predeterminados**.
+
 ## Si algo sale mal
 
 - **"No puede cambiar su propio rol."**: pida a otro administrador que lo haga.

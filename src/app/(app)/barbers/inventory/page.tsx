@@ -40,9 +40,19 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           <h1 className="text-2xl font-semibold text-black dark:text-white">{t("title")}</h1>
           <p className="mt-1 text-sm text-zinc-500">{t("subtitle")}</p>
         </div>
-        <Link href="/barbers/product-import" className="rounded-lg border border-zinc-200 px-3 py-2 text-sm hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-900">
-          {t("importLink")}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          {canEdit && (
+            <Link href={`/barbers/inventory/count${locationId ? `?location=${locationId}` : ""}`} className="rounded-lg border border-zinc-200 px-3 py-2 text-sm hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-900">
+              {t("count.link")}
+            </Link>
+          )}
+          <a href={`/barbers/inventory/export${locationId ? `?location=${locationId}` : ""}`} className="rounded-lg border border-zinc-200 px-3 py-2 text-sm hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-900">
+            {t("export.link")}
+          </a>
+          <Link href="/barbers/product-import" className="rounded-lg border border-zinc-200 px-3 py-2 text-sm hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-900">
+            {t("importLink")}
+          </Link>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -85,7 +95,9 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
               {stock.map((s) => (
                 <tr key={`${s.productId}:${s.locationId}`} className={`border-b border-zinc-100 last:border-0 dark:border-zinc-800 ${s.low ? "bg-amber-50/60 dark:bg-amber-950/20" : ""}`}>
                   <td className="px-3 py-2 text-black dark:text-white">
-                    {s.name}
+                    <Link href={`/barbers/inventory/product/${s.productId}?location=${s.locationId}`} className="hover:underline" title={t("kardex.open")}>
+                      {s.name}
+                    </Link>
                     {s.status !== "active" && <span className="ml-2 text-xs text-zinc-400">{t("inactive")}</span>}
                   </td>
                   <td className="px-3 py-2 text-zinc-500">{s.sku ?? "—"}</td>

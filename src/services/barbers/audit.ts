@@ -28,6 +28,9 @@ export type BarberAuditAction =
   | "barber.paymentDetails"
   | "barber.rate"
   | "settings.updated"
+  | "branding.updated"
+  | "ticketReceipt.printed"
+  | "ticketReceipt.emailed"
   | "paymentMethod.updated"
   | "service.rate"
   | "fortnight.closed"
@@ -67,7 +70,8 @@ export type BarberAuditAction =
   | "expense.reviewed"
   | "catalog.pricesImported"
   | "inventory.changed"
-  | "inventory.minStock";
+  | "inventory.minStock"
+  | "inventory.counted";
 
 /** field → [old, new]. Only fields that actually changed. */
 export type AuditChanges = Record<string, [unknown, unknown]>;

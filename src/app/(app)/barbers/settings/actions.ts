@@ -18,7 +18,7 @@ export async function updateBarberSettingsAction(data: BarberSettings) {
     if (!user) throw new BarbersError("notAuthenticated");
     const before = await getBarberSettings(tenant.id);
     const after = await updateBarberSettings(tenant.id, user.id, data);
-    const changes = diffFields(before, after, ["ivaRate", "maintenanceDailyFee", "cardFeeOnGross", "invoiceEmail"]);
+    const changes = diffFields(before, after, ["ivaRate", "maintenanceDailyFee", "cardFeeOnGross", "invoiceEmail", "maxCashierDiscountRate"]);
     if (Object.keys(changes).length > 0) {
       await auditBarbers(tenant.id, user.id, "settings.updated", { changes });
     }

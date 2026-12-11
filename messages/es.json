@@ -1128,7 +1128,18 @@
       "appointmentNotChargeable": "Esa cita no se puede cobrar aquí (otra sucursal, ya cobrada o todavía no llegó el cliente).",
       "chargingAppointment": "Cobrando la cita de {name} ({time}). Al guardar, la cita queda como cobrada.",
       "chargingAppointmentClear": "No es por la cita",
-      "noServicesAssigned": "Este profesional no tiene servicios asignados. Un administrador debe asignárselos en Catálogos → Configurar agenda."
+      "noServicesAssigned": "Este profesional no tiene servicios asignados. Un administrador debe asignárselos en Catálogos → Configurar agenda.",
+      "lineDiscount": "Descuento {amount} ({pct} %) · precio de lista {list}",
+      "discountTotal": "Descuento total",
+      "discountReason": "Motivo del descuento",
+      "discountReasonPlaceholder": "Motivo del descuento (obligatorio)",
+      "discountHint": "La comisión del profesional se calcula sobre lo cobrado. El motivo queda en el Historial.",
+      "cashReceived": "Efectivo recibido",
+      "change": "Vuelto {amount}",
+      "notEnough": "No alcanza",
+      "tip": "Propina",
+      "tipHint": "Para el profesional del tiquete; no se suma al cobro",
+      "viewReceipt": "Ver comprobante"
     },
     "barbersPage": {
       "title": "Barberos",
@@ -1517,7 +1528,9 @@
       "cardFeeOnBase": "El precio sin IVA",
       "cardFeeOnBaseHint": "Como lo describe la especificación (₡11.300 con tarjeta → ₡650).",
       "fieldInvoiceEmail": "Correo para facturas electrónicas",
-      "fieldInvoiceEmailHint": "Se imprime en cada liquidación como el correo al que enviar la factura electrónica."
+      "fieldInvoiceEmailHint": "Se imprime en cada liquidación como el correo al que enviar la factura electrónica.",
+      "fieldMaxDiscount": "Descuento máximo de cajeras (%)",
+      "fieldMaxDiscountHint": "Por línea de servicio, respecto al precio de lista. Los administradores no tienen límite. Todo descuento pide un motivo."
     },
     "tips": {
       "title": "Propinas",
@@ -1641,7 +1654,12 @@
         "services": "Servicios",
         "notes": "Notas",
         "providesServices": "Presta servicios",
-        "photoUrl": "Foto"
+        "photoUrl": "Foto",
+        "displayName": "Nombre comercial",
+        "logoUrl": "Logo",
+        "primaryColor": "Color primario",
+        "secondaryColor": "Color secundario",
+        "maxCashierDiscountRate": "Descuento máximo de cajeras"
       },
       "actions": {
         "activity": {
@@ -1746,7 +1764,15 @@
         },
         "inventory": {
           "changed": "{kind}: {product}, {quantity} ({location})",
-          "minStock": "Mínimo de inventario cambiado a {minStock}"
+          "minStock": "Mínimo de inventario cambiado a {minStock}",
+          "counted": "Conteo físico: {adjusted} de {products} productos ajustados ({units} unidades)"
+        },
+        "branding": {
+          "updated": "Identidad visual modificada"
+        },
+        "ticketReceipt": {
+          "printed": "Comprobante de venta impreso",
+          "emailed": "Comprobante de venta enviado por correo"
         }
       },
       "importModes": {
@@ -2053,7 +2079,15 @@
       "noServicesAssigned": "Este profesional no tiene servicios asignados. Un administrador debe asignárselos en Catálogos → Configurar agenda.",
       "photoInvalid": "La foto debe ser PNG, JPG o WebP.",
       "photoTooLarge": "La foto pesa más de 3 MB. Use una más liviana.",
-      "fileAlreadyImported": "Este mismo archivo ya se importó ({file}, {date}). Si hay que repetirlo, primero revierta esa importación."
+      "fileAlreadyImported": "Este mismo archivo ya se importó ({file}, {date}). Si hay que repetirlo, primero revierta esa importación.",
+      "invalidColor": "«{value}» no es un color válido. Use el formato #RRGGBB, por ejemplo #7B8F84.",
+      "logoInvalid": "El logo debe ser PNG, JPG, WebP o SVG.",
+      "logoTooLarge": "El logo pesa más de 2 MB. Use uno más liviano.",
+      "discountReasonRequired": "Hay servicios por debajo del precio de lista: escriba el motivo del descuento.",
+      "discountOverLimit": "El descuento supera el máximo permitido a cajeras ({max} %). Un administrador puede autorizarlo.",
+      "discountLimitRange": "El descuento máximo debe estar entre 0 % y 100 %.",
+      "clientHasNoEmail": "El cliente no tiene correo registrado.",
+      "emailFailed": "No se pudo enviar el correo. Intente de nuevo."
     },
     "tabGroupProducts": "Productos",
     "tabGroupReports": "Caja y reportes",
@@ -2791,7 +2825,8 @@
         "lost": "Pérdida o faltante",
         "countCorrection": "Corrección de conteo",
         "expired": "Vencido",
-        "other": "Otro"
+        "other": "Otro",
+        "physicalCount": "Conteo físico"
       },
       "direction": "Sentido",
       "directionOut": "Sale (resta)",
@@ -2802,7 +2837,41 @@
       "saveChange": "Guardar movimiento",
       "changeSaved": "Movimiento guardado.",
       "formIncomplete": "Complete producto, sucursal y una cantidad mayor que cero.",
-      "errorGeneric": "No se pudo guardar."
+      "errorGeneric": "No se pudo guardar.",
+      "count": {
+        "link": "Conteo físico",
+        "title": "Conteo físico",
+        "subtitle": "Escriba lo que hay en el estante; deje vacío lo que no contó. Revise las diferencias y confírmelas: se registran como «Corrección de conteo».",
+        "system": "Sistema",
+        "counted": "Contado",
+        "difference": "Diferencia",
+        "progress": "{typed} de {total} contados",
+        "review": "Revisar diferencias",
+        "reviewTitle": "{count, plural, =0 {Sin diferencias} one {# diferencia} other {# diferencias}}",
+        "noDifferences": "Lo contado coincide con el sistema. No hay nada que ajustar.",
+        "confirmHint": "Al confirmar, cada diferencia se ajusta contra la existencia de ese momento (si hubo ventas mientras contaba, no se pierden). Queda en el Historial.",
+        "confirm": "Confirmar ajustes",
+        "back": "Volver al conteo",
+        "invalid": "Hay cantidades no válidas (deben ser 0 o más).",
+        "applied": "{count, plural, one {Se ajustó # producto} other {Se ajustaron # productos}}."
+      },
+      "kardex": {
+        "subtitle": "Historial del producto con el saldo después de cada movimiento",
+        "open": "Ver historial (kardex)",
+        "export": "Exportar a Excel",
+        "from": "Desde",
+        "to": "Hasta",
+        "apply": "Aplicar",
+        "in": "Entra",
+        "out": "Sale",
+        "balance": "Saldo",
+        "opening": "Saldo inicial"
+      },
+      "export": {
+        "link": "Exportar a Excel",
+        "cost": "Costo unitario",
+        "value": "Valor (costo × cantidad)"
+      }
     },
     "agenda": {
       "title": "Agenda",
@@ -2993,6 +3062,56 @@
       "back": "Todas las guías",
       "contents": "En esta guía",
       "next": "Siguiente: {title}"
+    },
+    "branding": {
+      "title": "Identidad visual",
+      "subtitle": "Nombre, logo y colores de la empresa. Se aplican al encabezado, a las pestañas y a los comprobantes impresos. Solo administradores.",
+      "displayName": "Nombre comercial",
+      "displayNameHint": "Se muestra en el encabezado y en los comprobantes. Vacío = el nombre de la organización.",
+      "logo": "Logo",
+      "noLogo": "Sin logo",
+      "uploadLogo": "Subir logo",
+      "replaceLogo": "Reemplazar logo",
+      "removeLogo": "Quitar logo",
+      "logoHint": "PNG, JPG, WebP o SVG, hasta 2 MB. Se ve sobre fondo claro y oscuro; nunca se deforma.",
+      "primary": "Color primario",
+      "primaryHint": "Línea superior, pestaña activa y botones de la vista previa.",
+      "secondary": "Color secundario",
+      "secondaryHint": "Acentos suaves. Opcional.",
+      "hexFormat": "Use el formato #RRGGBB, por ejemplo #7B8F84.",
+      "save": "Guardar y aplicar",
+      "saved": "Guardado. Ya se ve en toda la aplicación.",
+      "useNoura": "Usar colores NOURA",
+      "resetColors": "Volver a los colores predeterminados",
+      "preview": "Vista previa",
+      "previewTab": "Agenda",
+      "previewTab2": "Vender",
+      "previewButton": "Cobrar",
+      "previewBadge": "Confirmada",
+      "contrastNote": "Sobre el color primario el texto se pone en {color} (contraste {ratio}:1), para que siempre se lea.",
+      "black": "negro",
+      "white": "blanco",
+      "scopeNote": "Cada cambio queda en el Historial con el valor anterior y el nuevo. Los comprobantes impresos usan la identidad vigente."
+    },
+    "tabBranding": "Identidad visual",
+    "ticketReceipt": {
+      "back": "Volver a Vender",
+      "print": "Imprimir / PDF",
+      "email": "Enviar por correo",
+      "whatsapp": "WhatsApp",
+      "emailed": "Enviado a {email}",
+      "copy": "Copia",
+      "client": "Cliente",
+      "attendedBy": "Atendió",
+      "discountLine": "Descuento {amount}",
+      "discountTotal": "Descuentos",
+      "ivaIncluded": "IVA incluido (productos)",
+      "total": "Total",
+      "tip": "Propina",
+      "thanks": "¡Gracias por su visita!",
+      "notInvoice": "Comprobante de venta. No sustituye la factura electrónica. Precios con IVA ({iva} %) incluido.",
+      "emailSubject": "{business} · comprobante {number}",
+      "emailThanks": "¡Gracias por su visita!"
     }
   },
   "webhooks": {
