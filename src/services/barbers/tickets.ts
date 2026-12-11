@@ -1,7 +1,9 @@
 import { and, eq, inArray } from "drizzle-orm";
 import Decimal from "decimal.js";
 import { db } from "@/db";
-import { barberActivities, barberAppointments, barbers, barberTicketPayments, barberVouchers, paymentMethods, productCustomerSales, services } from "@/db/schema";
+import { barberActivities, barberAppointments, barbers, barberTicketPayments, barberTips, barberVouchers, locationServices, paymentMethods, productCustomerSales, services } from "@/db/schema";
+import { discountProblem, lineDiscount } from "@/lib/barbers/discounts";
+import { getBarberSettings } from "./settings";
 import { CHARGEABLE } from "@/lib/barbers/agenda";
 import { stockDeltaStatements } from "./inventory";
 import { methodKind } from "@/lib/barbers/cash-register";
@@ -46,10 +48,17 @@ export type TicketInput = {
   performedAt?: string; // ISO datetime; defaults to now
   services: { serviceId: string; priceCharged: number }[];
   products: { productId: string; quantity: number; barberId: string | null }[]; // barberId null = no commission
+  /** Why service lines are below the list price (required when any is; master spec §11). */
+  discountReason?: string | null;
+  /** Tip left on this ticket for the ticket's professional: a barber_tips row, outside the charged total. */
+  tip?: number | null;
 };
 
-export async function logTicket(tenantId: string, userId: string, input: TicketInput) {
+/** `isAdmin`: admins may discount beyond the cashier limit (barber_settings.max_cashier_discount_rate). */
+export async function logTicket(tenantId: string, userId: string, input: TicketInput, opts: { isAdmin: boolean } = { isAdmin: false }) {
   if (input.services.length === 0 && input.products.length === 0) throw new BarbersError("emptyBatch");
+  const tip = input.tip ?? 0;
+  if (!Number.isFinite(tip) || tip < 0) throw new BarbersError("amountPositive");
   const ticketId = crypto.randomUUID();
   let creditReceiver: { id: string; performerName: string } | null = null;
   if (input.creditTo) {
@@ -92,6 +101,32 @@ export async function logTicket(tenantId: string, userId: string, input: TicketI
         })
       ).map((v) => ({ ...v, ticketId, clientId: client?.id ?? null }))
     : [];
+  // ── Discounts: lines below this location's list price ──
+  const listPrices = new Map<string, number>();
+  if (activityValues.length) {
+    const rows = await db
+      .select({ serviceId: locationServices.serviceId, price: locationServices.price })
+      .from(locationServices)
+      .where(
+        and(
+          eq(locationServices.tenantId, tenantId),
+          eq(locationServices.locationId, input.locationId),
+          inArray(locationServices.serviceId, activityValues.map((a) => a.serviceId!))
+        )
+      );
+    for (const r of rows) listPrices.set(r.serviceId, Number(r.price));
+    const lines = activityValues.map((a) => ({ listPrice: listPrices.get(a.serviceId!) ?? null, priceCharged: Number(a.priceCharged) }));
+    const settings = await getBarberSettings(tenantId);
+    const problem = discountProblem(lines, { reason: input.discountReason, isAdmin: opts.isAdmin, maxCashierRate: settings.maxCashierDiscountRate });
+    if (problem) throw new BarbersError(problem, { max: Math.round(settings.maxCashierDiscountRate * 100) });
+    activityValues.forEach((a, i) => {
+      if (lineDiscount(lines[i])) {
+        a.listPrice = String(lines[i].listPrice);
+        a.discountReason = input.discountReason!.trim();
+      }
+    });
+  }
+
   const saleValues = (
     await Promise.all(
       input.products.map((p) =>
@@ -178,6 +213,20 @@ export async function logTicket(tenantId: string, userId: string, input: TicketI
     ...(saleValues.length ? [db.insert(productCustomerSales).values(saleValues).returning()] : []),
     db.insert(barberTicketPayments).values(paymentValues),
     ...(creditValues.length ? [db.insert(barberVouchers).values(creditValues)] : []),
+    ...(tip > 0
+      ? [
+          db.insert(barberTips).values({
+            id: crypto.randomUUID(),
+            tenantId,
+            barberId: input.barberId,
+            amount: new Decimal(tip).toFixed(2),
+            tipDate: saleDate,
+            note: customerName ?? null,
+            ticketId,
+            createdBy: userId,
+          }),
+        ]
+      : []),
     // Products sold leave the location's stock (inventory, Dec 2026).
     ...saleValues.flatMap((s) =>
       s.locationId

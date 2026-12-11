@@ -767,6 +767,8 @@ export const barberSettings = pgTable("barber_settings", {
   // Weekdays the shop doesn't open (0 = Sunday … 6 = Saturday). The admin
   // panel's "required daily sales" divides by the operating days left.
   closedWeekdays: integer("closed_weekdays").array().notNull().default([]),
+  // Largest discount a cashier may give on a service line (0.10 = 10 %); admins have no limit.
+  maxCashierDiscountRate: numeric("max_cashier_discount_rate", { precision: 5, scale: 4 }).notNull().default("0.10"),
   updatedBy: text("updated_by"),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -854,6 +856,10 @@ export const barberActivities = pgTable("barber_activities", {
   paymentMethodId: text("payment_method_id").notNull().references(() => paymentMethods.id),
   customerName: text("customer_name"),
   priceCharged: numeric("price_charged", { precision: 12, scale: 2 }).notNull(),
+  // Discount in Vender (master spec §11, Dec 2026): the location's list price
+  // when the line was charged below it, and why. Commission is on priceCharged.
+  listPrice: numeric("list_price", { precision: 12, scale: 2 }),
+  discountReason: text("discount_reason"),
   commissionRate: numeric("commission_rate", { precision: 5, scale: 4 }).notNull(), // snapshot at log time
   // Snapshot of the payment method's fee rate at log time, for the same reason
   // commissionRate is snapshotted: re-pricing a payment method later must never
@@ -1040,6 +1046,7 @@ export const barberTips = pgTable("barber_tips", {
   amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
   tipDate: date("tip_date").notNull(),
   note: text("note"),
+  ticketId: text("ticket_id"), // left on a Vender ticket (master spec §11)
   createdBy: text("created_by").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

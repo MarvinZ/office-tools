@@ -1128,7 +1128,17 @@
       "appointmentNotChargeable": "Esa cita no se puede cobrar aquí (otra sucursal, ya cobrada o todavía no llegó el cliente).",
       "chargingAppointment": "Cobrando la cita de {name} ({time}). Al guardar, la cita queda como cobrada.",
       "chargingAppointmentClear": "No es por la cita",
-      "noServicesAssigned": "Este profesional no tiene servicios asignados. Un administrador debe asignárselos en Catálogos → Configurar agenda."
+      "noServicesAssigned": "Este profesional no tiene servicios asignados. Un administrador debe asignárselos en Catálogos → Configurar agenda.",
+      "lineDiscount": "Descuento {amount} ({pct} %) · precio de lista {list}",
+      "discountTotal": "Descuento total",
+      "discountReason": "Motivo del descuento",
+      "discountReasonPlaceholder": "Motivo del descuento (obligatorio)",
+      "discountHint": "La comisión del profesional se calcula sobre lo cobrado. El motivo queda en el Historial.",
+      "cashReceived": "Efectivo recibido",
+      "change": "Vuelto {amount}",
+      "notEnough": "No alcanza",
+      "tip": "Propina",
+      "tipHint": "Para el profesional del tiquete; no se suma al cobro"
     },
     "barbersPage": {
       "title": "Barberos",
@@ -1517,7 +1527,9 @@
       "cardFeeOnBase": "El precio sin IVA",
       "cardFeeOnBaseHint": "Como lo describe la especificación (₡11.300 con tarjeta → ₡650).",
       "fieldInvoiceEmail": "Correo para facturas electrónicas",
-      "fieldInvoiceEmailHint": "Se imprime en cada liquidación como el correo al que enviar la factura electrónica."
+      "fieldInvoiceEmailHint": "Se imprime en cada liquidación como el correo al que enviar la factura electrónica.",
+      "fieldMaxDiscount": "Descuento máximo de cajeras (%)",
+      "fieldMaxDiscountHint": "Por línea de servicio, respecto al precio de lista. Los administradores no tienen límite. Todo descuento pide un motivo."
     },
     "tips": {
       "title": "Propinas",
@@ -1645,7 +1657,8 @@
         "displayName": "Nombre comercial",
         "logoUrl": "Logo",
         "primaryColor": "Color primario",
-        "secondaryColor": "Color secundario"
+        "secondaryColor": "Color secundario",
+        "maxCashierDiscountRate": "Descuento máximo de cajeras"
       },
       "actions": {
         "activity": {
@@ -2063,7 +2076,10 @@
       "fileAlreadyImported": "Este mismo archivo ya se importó ({file}, {date}). Si hay que repetirlo, primero revierta esa importación.",
       "invalidColor": "«{value}» no es un color válido. Use el formato #RRGGBB, por ejemplo #7B8F84.",
       "logoInvalid": "El logo debe ser PNG, JPG, WebP o SVG.",
-      "logoTooLarge": "El logo pesa más de 2 MB. Use uno más liviano."
+      "logoTooLarge": "El logo pesa más de 2 MB. Use uno más liviano.",
+      "discountReasonRequired": "Hay servicios por debajo del precio de lista: escriba el motivo del descuento.",
+      "discountOverLimit": "El descuento supera el máximo permitido a cajeras ({max} %). Un administrador puede autorizarlo.",
+      "discountLimitRange": "El descuento máximo debe estar entre 0 % y 100 %."
     },
     "tabGroupProducts": "Productos",
     "tabGroupReports": "Caja y reportes",

@@ -20,6 +20,7 @@ export default function SettingsForm({ initial }: { initial: BarberSettings }) {
   const [fee, setFee] = useState(String(initial.maintenanceDailyFee));
   const [cardFeeOnGross, setCardFeeOnGross] = useState(initial.cardFeeOnGross);
   const [invoiceEmail, setInvoiceEmail] = useState(initial.invoiceEmail ?? "");
+  const [discountPct, setDiscountPct] = useState(String(Math.round(initial.maxCashierDiscountRate * 10000) / 100));
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -35,6 +36,11 @@ export default function SettingsForm({ initial }: { initial: BarberSettings }) {
       setError(t("settingsPage.errorFee"));
       return;
     }
+    const maxDiscount = parseFloat(discountPct);
+    if (Number.isNaN(maxDiscount) || maxDiscount < 0 || maxDiscount > 100) {
+      setError(t("errors.discountLimitRange"));
+      return;
+    }
     startTransition(async () => {
       try {
         await unwrap(updateBarberSettingsAction({
@@ -42,6 +48,7 @@ export default function SettingsForm({ initial }: { initial: BarberSettings }) {
           maintenanceDailyFee: amount,
           cardFeeOnGross,
           invoiceEmail: invoiceEmail.trim() || null,
+          maxCashierDiscountRate: maxDiscount / 100,
         }));
         setSaved(true);
         router.refresh();
@@ -109,6 +116,20 @@ export default function SettingsForm({ initial }: { initial: BarberSettings }) {
           className={inputCls}
         />
         <p className="mt-1 text-xs text-zinc-400">{t("settingsPage.fieldInvoiceEmailHint")}</p>
+      </div>
+      <div>
+        <label className={labelCls} htmlFor="maxDiscount">{t("settingsPage.fieldMaxDiscount")}</label>
+        <input
+          id="maxDiscount"
+          type="number"
+          min={0}
+          max={100}
+          step="0.5"
+          value={discountPct}
+          onChange={(e) => setDiscountPct(e.target.value)}
+          className={`${inputCls} sm:w-40`}
+        />
+        <p className="mt-1 text-xs text-zinc-400">{t("settingsPage.fieldMaxDiscountHint")}</p>
       </div>
 
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}

@@ -71,9 +71,9 @@ export async function logActivityBatchAction(data: LogActivityBatchInput) {
 /** Services and products charged together on one ticket (written atomically). */
 export async function logTicketAction(input: TicketInput) {
   return barbersAction(async () => {
-    await requireBarbersLocation(["operate"], input.locationId);
+    const me = await requireBarbersLocation(["operate"], input.locationId);
     const { userId, tenant } = await requireUserAndTenant();
-    const { ticketId, activities, sales } = await logTicket(tenant.id, userId, input);
+    const { ticketId, activities, sales } = await logTicket(tenant.id, userId, input, { isAdmin: me.role === "admin" });
     if (activities.length > 0) {
       await auditBarbers(tenant.id, userId, "activity.logged", {
         barberId: activities[0].barberId,
@@ -82,6 +82,10 @@ export async function logTicketAction(input: TicketInput) {
           count: activities.length,
           total: activities.reduce((n, r) => n + Number(r.priceCharged), 0),
           date: businessDateOf(activities[0].performedAt),
+          ...(activities.some((a) => a.listPrice != null)
+            ? { discount: activities.reduce((n, r) => n + (r.listPrice != null ? Number(r.listPrice) - Number(r.priceCharged) : 0), 0), discountReason: input.discountReason }
+            : {}),
+          ...(input.tip ? { tip: input.tip } : {}),
         },
       });
     }

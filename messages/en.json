@@ -1128,7 +1128,17 @@
       "appointmentNotChargeable": "That appointment can't be charged here (another location, already charged, or the client hasn't arrived).",
       "chargingAppointment": "Charging {name}'s appointment ({time}). Saving marks the appointment as charged.",
       "chargingAppointmentClear": "Not for the appointment",
-      "noServicesAssigned": "This professional has no services assigned. An admin must assign them in Catalogs → Agenda settings."
+      "noServicesAssigned": "This professional has no services assigned. An admin must assign them in Catalogs → Agenda settings.",
+      "lineDiscount": "Discount {amount} ({pct} %) · list price {list}",
+      "discountTotal": "Total discount",
+      "discountReason": "Discount reason",
+      "discountReasonPlaceholder": "Reason for the discount (required)",
+      "discountHint": "The professional's commission is on what's charged. The reason is kept in History.",
+      "cashReceived": "Cash received",
+      "change": "Change {amount}",
+      "notEnough": "Not enough",
+      "tip": "Tip",
+      "tipHint": "For the ticket's professional; not added to the charge"
     },
     "barbersPage": {
       "title": "Barbers",
@@ -1517,7 +1527,9 @@
       "cardFeeOnBase": "The price without IVA",
       "cardFeeOnBaseHint": "As the specification describes it (₡11,300 by card → ₡650).",
       "fieldInvoiceEmail": "Email for electronic invoices",
-      "fieldInvoiceEmailHint": "Printed on each settlement as where to send the electronic invoice."
+      "fieldInvoiceEmailHint": "Printed on each settlement as where to send the electronic invoice.",
+      "fieldMaxDiscount": "Cashier maximum discount (%)",
+      "fieldMaxDiscountHint": "Per service line, against the list price. Admins have no limit. Every discount asks for a reason."
     },
     "tips": {
       "title": "Tips",
@@ -1645,7 +1657,8 @@
         "displayName": "Trade name",
         "logoUrl": "Logo",
         "primaryColor": "Primary colour",
-        "secondaryColor": "Secondary colour"
+        "secondaryColor": "Secondary colour",
+        "maxCashierDiscountRate": "Cashier maximum discount"
       },
       "actions": {
         "activity": {
@@ -2063,7 +2076,10 @@
       "fileAlreadyImported": "This same file was already imported ({file}, {date}). To repeat it, revert that import first.",
       "invalidColor": "“{value}” isn't a valid colour. Use #RRGGBB, e.g. #7B8F84.",
       "logoInvalid": "The logo must be PNG, JPG, WebP or SVG.",
-      "logoTooLarge": "The logo is over 2 MB. Use a lighter one."
+      "logoTooLarge": "The logo is over 2 MB. Use a lighter one.",
+      "discountReasonRequired": "Some services are below the list price: write the reason for the discount.",
+      "discountOverLimit": "The discount is above the cashier limit ({max} %). An admin can authorize it.",
+      "discountLimitRange": "The maximum discount must be between 0 % and 100 %."
     },
     "tabGroupProducts": "Products",
     "tabGroupReports": "Cash & reports",
