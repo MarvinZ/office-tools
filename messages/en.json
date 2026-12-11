@@ -3112,7 +3112,42 @@
       "notInvoice": "Sales receipt. Not a substitute for the electronic invoice. Prices include IVA ({iva} %).",
       "emailSubject": "{business} · receipt {number}",
       "emailThanks": "Thank you for your visit!"
-    }
+    },
+    "salesReport": {
+      "title": "Sales report",
+      "from": "From",
+      "to": "To",
+      "location": "Location",
+      "allLocations": "All locations",
+      "apply": "Apply",
+      "excel": "Export to Excel",
+      "empty": "No activity in this range.",
+      "total": "Total sold",
+      "services": "Services",
+      "products": "Products",
+      "discounts": "Discounts",
+      "vales": "Vales",
+      "rule": "Sales = what customers paid, IVA included: active services (voided ones left out) and products sold to customers. Tips aren't added. Vales are shown separately.",
+      "byMethod": "By payment method",
+      "byProfessional": "By professional",
+      "byService": "By service",
+      "byProduct": "By product",
+      "valesByPerson": "Vales by person",
+      "byDay": "By day",
+      "method": "Payment method",
+      "amount": "Amount",
+      "professional": "Professional",
+      "count": "Count",
+      "service": "Service",
+      "product": "Product",
+      "units": "Units",
+      "person": "Person",
+      "date": "Date",
+      "summary": "Summary",
+      "concept": "Concept",
+      "serviceCount": "Number of services"
+    },
+    "tabSalesReport": "Sales report"
   },
   "webhooks": {
     "page": {

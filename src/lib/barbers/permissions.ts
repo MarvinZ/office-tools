@@ -61,6 +61,7 @@ export const PAGE_AREAS: Record<string, BarbersArea[]> = {
   "/barbers/staff": ["view"],
   "/barbers/closings-report": ["view"],
   "/barbers/reports": ["view"],
+  "/barbers/sales-report": ["view"],
   "/barbers/history": ["view"],
   "/barbers/barbers": ["configure"],
   "/barbers/locations": ["configure"],

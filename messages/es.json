@@ -3112,7 +3112,42 @@
       "notInvoice": "Comprobante de venta. No sustituye la factura electrónica. Precios con IVA ({iva} %) incluido.",
       "emailSubject": "{business} · comprobante {number}",
       "emailThanks": "¡Gracias por su visita!"
-    }
+    },
+    "salesReport": {
+      "title": "Reporte de ventas",
+      "from": "Desde",
+      "to": "Hasta",
+      "location": "Sede",
+      "allLocations": "Todas las sedes",
+      "apply": "Aplicar",
+      "excel": "Exportar a Excel",
+      "empty": "Sin movimientos en este rango.",
+      "total": "Total vendido",
+      "services": "Servicios",
+      "products": "Productos",
+      "discounts": "Descuentos",
+      "vales": "Vales",
+      "rule": "Ventas = lo que pagaron los clientes, IVA incluido: servicios activos (sin anulados) y productos vendidos a clientes. Las propinas no se suman. Los vales se muestran aparte.",
+      "byMethod": "Por forma de pago",
+      "byProfessional": "Por profesional",
+      "byService": "Por servicio",
+      "byProduct": "Por producto",
+      "valesByPerson": "Vales por persona",
+      "byDay": "Por día",
+      "method": "Forma de pago",
+      "amount": "Monto",
+      "professional": "Profesional",
+      "count": "Cantidad",
+      "service": "Servicio",
+      "product": "Producto",
+      "units": "Unidades",
+      "person": "Persona",
+      "date": "Fecha",
+      "summary": "Resumen",
+      "concept": "Concepto",
+      "serviceCount": "Cantidad de servicios"
+    },
+    "tabSalesReport": "Reporte de ventas"
   },
   "webhooks": {
     "page": {
