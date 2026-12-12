@@ -145,13 +145,14 @@ export async function createProductSale(
 
   // Tenant-scoped price lookup — the snapshot source of truth.
   const [product] = await db
-    .select({ price: products.price })
+    .select({ price: products.price, collaboratorPrice: products.collaboratorPrice })
     .from(products)
     .where(and(eq(products.tenantId, tenantId), eq(products.id, data.productId)))
     .limit(1);
   if (!product) throw new BarbersError("notFound");
 
-  const unitPrice = parseFloat(product.price);
+  // Barbers pay the "precio colaborador" when the product has one.
+  const unitPrice = parseFloat(product.collaboratorPrice ?? product.price);
   const totalAmount = computeSaleTotal(data.quantity, unitPrice);
 
   const [row] = await db

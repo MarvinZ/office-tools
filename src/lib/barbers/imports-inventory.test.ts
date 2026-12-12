@@ -49,7 +49,7 @@ describe("client import edge cases", () => {
 
 describe("product import edge cases", () => {
   const existing: ExistingProduct[] = [
-    { id: "p1", name: "Cera", sku: "CER-1", internalCode: null, barcode: null, description: null, category: null, brand: null, supplier: null, cost: null, price: 5000, cardPrice: null, commissionAmount: 0, chargesIva: true, unit: null, status: "active", stock: { L1: 2 } },
+    { id: "p1", name: "Cera", sku: "CER-1", internalCode: null, barcode: null, description: null, category: null, brand: null, supplier: null, cost: null, price: 5000, cardPrice: null, collaboratorPrice: null, commissionAmount: 0, chargesIva: true, unit: null, status: "active", stock: { L1: 2 } },
   ];
   const s = sheet([
     ["SKU", "Nombre", "Precio", "Cantidad", "Cobra IVA", "Sucursal"],

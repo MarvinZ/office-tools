@@ -89,8 +89,8 @@ describe("client import", () => {
 
 describe("product import", () => {
   const existing: ExistingProduct[] = [
-    { id: "p1", name: "Cera mate", sku: "CER-1", internalCode: null, barcode: "7501", description: null, category: null, brand: null, supplier: null, cost: 2000, price: 5000, cardPrice: null, commissionAmount: 500, chargesIva: true, unit: "unidad", status: "active", stock: { L1: 10 } },
-    { id: "p2", name: "Shampoo", sku: "SH-1", internalCode: null, barcode: null, description: null, category: null, brand: null, supplier: null, cost: null, price: 7000, cardPrice: null, commissionAmount: 0, chargesIva: true, unit: null, status: "active", stock: {} },
+    { id: "p1", name: "Cera mate", sku: "CER-1", internalCode: null, barcode: "7501", description: null, category: null, brand: null, supplier: null, cost: 2000, price: 5000, cardPrice: null, collaboratorPrice: null, commissionAmount: 500, chargesIva: true, unit: "unidad", status: "active", stock: { L1: 10 } },
+    { id: "p2", name: "Shampoo", sku: "SH-1", internalCode: null, barcode: null, description: null, category: null, brand: null, supplier: null, cost: null, price: 7000, cardPrice: null, collaboratorPrice: null, commissionAmount: 0, chargesIva: true, unit: null, status: "active", stock: {} },
   ];
   const s = sheet([
     ["SKU", "Código de barras", "Nombre", "Costo", "Precio base", "Cantidad", "Stock mínimo", "Sucursal"],

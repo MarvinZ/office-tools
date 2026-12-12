@@ -30,6 +30,7 @@ export const PRODUCT_FIELDS = [
   { key: "cost", aliases: ["costo", "cost"] },
   { key: "price", aliases: ["precio base", "precio sin iva", "precio", "price"] },
   { key: "cardPrice", aliases: ["precio tarjeta", "precio para tarjeta", "card price"] },
+  { key: "collaboratorPrice", aliases: ["precio colaborador", "precio al colaborador", "precio interno", "collaborator price"] },
   { key: "commission", aliases: ["comision", "commission"] },
   { key: "chargesIva", aliases: ["cobrar con iva", "con iva", "iva", "charges iva"] },
   { key: "quantity", aliases: ["cantidad disponible", "cantidad", "existencias", "stock", "quantity"] },
@@ -57,13 +58,14 @@ export type ProductInfo = {
   cost: number | null;
   price: number | null;
   cardPrice: number | null;
+  collaboratorPrice: number | null;
   commissionAmount: number | null;
   chargesIva: boolean | null;
   unit: string | null;
   status: "active" | "inactive" | null;
 };
 type InfoKey = keyof ProductInfo;
-const INFO_KEYS: InfoKey[] = ["name", "sku", "internalCode", "barcode", "description", "category", "brand", "supplier", "cost", "price", "cardPrice", "commissionAmount", "chargesIva", "unit", "status"];
+const INFO_KEYS: InfoKey[] = ["name", "sku", "internalCode", "barcode", "description", "category", "brand", "supplier", "cost", "price", "cardPrice", "collaboratorPrice", "commissionAmount", "chargesIva", "unit", "status"];
 
 export type ExistingProduct = { id: string } & { [K in InfoKey]: ProductInfo[K] } & {
   /** locationId → quantity on hand. */
@@ -170,6 +172,7 @@ export function planProductImport(input: {
       cost: num("cost"),
       price: num("price"),
       cardPrice: num("cardPrice"),
+      collaboratorPrice: num("collaboratorPrice"),
       commissionAmount: num("commission"),
       chargesIva: iva === "invalid" ? null : iva,
       unit: textOf(get("unit")),

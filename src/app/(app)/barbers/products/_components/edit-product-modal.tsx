@@ -18,6 +18,7 @@ export default function EditProductModal({ product }: { product: ProductRow }) {
   const [name, setName] = useState(product.name);
   const [price, setPrice] = useState(product.price);
   const [commission, setCommission] = useState(product.commissionAmount);
+  const [collaboratorPrice, setCollaboratorPrice] = useState(product.collaboratorPrice ?? "");
   const [chargesIva, setChargesIva] = useState(product.chargesIva);
   const [status, setStatus] = useState<"active" | "inactive">(product.status);
 
@@ -27,8 +28,10 @@ export default function EditProductModal({ product }: { product: ProductRow }) {
     const parsedCommission = commission.trim() === "" ? 0 : parseFloat(commission);
     if (!Number.isFinite(parsedCommission) || parsedCommission < 0 || parsedCommission > parsedPrice) return;
     if (!Number.isFinite(parsedPrice) || parsedPrice < 0) return;
+    const parsedCollaborator = collaboratorPrice.trim() === "" ? null : parseFloat(collaboratorPrice);
+    if (parsedCollaborator != null && (!Number.isFinite(parsedCollaborator) || parsedCollaborator < 0)) return;
     startTransition(async () => {
-      await unwrap(updateProductAction(product.id, { name, price: parsedPrice, commissionAmount: parsedCommission, chargesIva, status }));
+      await unwrap(updateProductAction(product.id, { name, price: parsedPrice, commissionAmount: parsedCommission, collaboratorPrice: parsedCollaborator, chargesIva, status }));
       router.refresh();
       setOpen(false);
     });
@@ -66,6 +69,11 @@ export default function EditProductModal({ product }: { product: ProductRow }) {
                 <label className={labelCls} htmlFor="productCommissionEdit">{t("productForm.fieldCommission")}</label>
                 <input id="productCommissionEdit" type="number" min="0" step="0.01" inputMode="decimal" value={commission} onChange={(e) => setCommission(e.target.value)} className={inputCls} />
                 <p className="mt-1 text-xs text-zinc-400">{t("productForm.commissionHint")}</p>
+              </div>
+              <div>
+                <label className={labelCls} htmlFor="productCollaboratorPrice">{t("productForm.fieldCollaboratorPrice")}</label>
+                <input id="productCollaboratorPrice" type="number" min="0" step="0.01" inputMode="decimal" value={collaboratorPrice} onChange={(e) => setCollaboratorPrice(e.target.value)} placeholder={price} className={inputCls} />
+                <p className="mt-1 text-xs text-zinc-400">{t("productForm.collaboratorPriceHint")}</p>
               </div>
               <label className="flex items-start gap-2 text-sm text-zinc-700 dark:text-zinc-300">
                 <input type="checkbox" checked={chargesIva} onChange={(e) => setChargesIva(e.target.checked)} className="mt-1" />

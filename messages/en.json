@@ -1282,7 +1282,9 @@
       "fieldCommission": "Sale commission (₡ per unit)",
       "commissionHint": "Fixed amount paid to the collaborator who sells it to a customer, set from the product's margin. Paid in the product closing, not in the settlement.",
       "fieldChargesIva": "Charge with IVA",
-      "chargesIvaHint": "Adds the shop's IVA on top of the price: ₡8,000 → the customer pays ₡9,040."
+      "chargesIvaHint": "Adds the shop's IVA on top of the price: ₡8,000 → the customer pays ₡9,040.",
+      "fieldCollaboratorPrice": "Collaborator price",
+      "collaboratorPriceHint": "What a collaborator pays when taking it on credit. Empty = the normal price."
     },
     "paymentMethodsPage": {
       "title": "Payment Methods",
@@ -2771,7 +2773,8 @@
         "minStock": "Minimum stock",
         "unit": "Unit",
         "location": "Location",
-        "status": "Status"
+        "status": "Status",
+        "collaboratorPrice": "Collaborator price"
       }
     },
     "inventory": {

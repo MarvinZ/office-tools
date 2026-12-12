@@ -1086,6 +1086,9 @@ export const products = pgTable("products", {
   supplier: text("supplier"),
   cost: numeric("cost", { precision: 12, scale: 2 }),
   cardPrice: numeric("card_price", { precision: 12, scale: 2 }), // informative
+  // "Precio colaborador" (master spec §10): what a barber pays for it on credit
+  // (product_sales). Null = the normal price.
+  collaboratorPrice: numeric("collaborator_price", { precision: 12, scale: 2 }),
   unit: text("unit"),
   status: productStatusEnum("status").notNull().default("active"),
   tags: text("tags").array().notNull().default([]),

@@ -38,6 +38,7 @@ export type ProductInput = {
   name: string;
   price: number; // before IVA
   commissionAmount?: number; // ₡ per unit sold to a customer
+  collaboratorPrice?: number | null; // price to barbers on credit; null = price
   chargesIva?: boolean;
   status: ProductRow["status"];
   tags?: string[];
@@ -46,6 +47,9 @@ export type ProductInput = {
 function validate(data: Partial<ProductInput>) {
   if (data.commissionAmount != null && (!Number.isFinite(data.commissionAmount) || data.commissionAmount < 0)) {
     throw new BarbersError("commissionNegative");
+  }
+  if (data.collaboratorPrice != null && (!Number.isFinite(data.collaboratorPrice) || data.collaboratorPrice < 0)) {
+    throw new BarbersError("invalidInput");
   }
   if (data.commissionAmount != null && data.price != null && data.commissionAmount > data.price) {
     throw new BarbersError("commissionAbovePrice");
@@ -67,6 +71,7 @@ export async function createProduct(
       name: data.name,
       price: String(data.price),
       commissionAmount: String(data.commissionAmount ?? 0),
+      collaboratorPrice: data.collaboratorPrice != null ? String(data.collaboratorPrice) : null,
       chargesIva: data.chargesIva ?? false,
       status: data.status,
       tags: data.tags ?? [],
@@ -87,6 +92,7 @@ export async function updateProduct(
       ...data,
       price: data.price != null ? String(data.price) : undefined,
       commissionAmount: data.commissionAmount != null ? String(data.commissionAmount) : undefined,
+      collaboratorPrice: data.collaboratorPrice === undefined ? undefined : data.collaboratorPrice === null ? null : String(data.collaboratorPrice),
       updatedAt: new Date(),
     })
     .where(and(eq(products.tenantId, tenantId), eq(products.id, id)))

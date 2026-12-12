@@ -1282,7 +1282,9 @@
       "fieldCommission": "Comisión de venta (₡ por unidad)",
       "commissionHint": "Monto fijo que se paga al colaborador que lo vende a un cliente, según la utilidad del producto. Se paga en el cierre de productos, no en la liquidación.",
       "fieldChargesIva": "Gravar con IVA",
-      "chargesIvaHint": "Suma el IVA al precio: ₡8.000 → el cliente paga ₡9.040."
+      "chargesIvaHint": "Suma el IVA al precio: ₡8.000 → el cliente paga ₡9.040.",
+      "fieldCollaboratorPrice": "Precio colaborador",
+      "collaboratorPriceHint": "Lo que paga un colaborador cuando se lo lleva a crédito. Vacío = el precio normal."
     },
     "paymentMethodsPage": {
       "title": "Métodos de pago",
@@ -2771,7 +2773,8 @@
         "minStock": "Stock mínimo",
         "unit": "Unidad",
         "location": "Sucursal",
-        "status": "Estado"
+        "status": "Estado",
+        "collaboratorPrice": "Precio colaborador"
       }
     },
     "inventory": {

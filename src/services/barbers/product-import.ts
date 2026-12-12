@@ -61,6 +61,7 @@ async function loadExisting(tenantId: string): Promise<ExistingProduct[]> {
     cost: num(p.cost),
     price: num(p.price),
     cardPrice: num(p.cardPrice),
+    collaboratorPrice: num(p.collaboratorPrice),
     commissionAmount: num(p.commissionAmount),
     chargesIva: p.chargesIva,
     unit: p.unit,
@@ -120,6 +121,7 @@ function productColumns(info: Partial<ProductInfo>) {
   if (info.cost != null) out.cost = money(info.cost);
   if (info.price != null) out.price = money(info.price);
   if (info.cardPrice != null) out.cardPrice = money(info.cardPrice);
+  if (info.collaboratorPrice != null) out.collaboratorPrice = money(info.collaboratorPrice);
   if (info.commissionAmount != null) out.commissionAmount = money(info.commissionAmount);
   if (info.chargesIva != null) out.chargesIva = info.chargesIva;
   if (info.status != null) out.status = info.status;

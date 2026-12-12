@@ -60,6 +60,7 @@ Cada profesional solo puede facturar y recibir citas de los servicios que tenga 
 1. En [Productos](/barbers/products) haga clic en **+ Agregar producto**.
 2. Complete **Nombre del producto**, **Precio**, **Comisión de venta (₡ por unidad)** y marque **Gravar con IVA** si al precio se le suma el IVA.
 3. Un cambio de precio solo aplica a las ventas nuevas.
+4. Opcional: con **Editar** puede poner un **Precio colaborador**, que es lo que paga un profesional cuando se lleva el producto a crédito. Si lo deja vacío, se cobra el precio normal.
 
 ### Métodos de pago
 
